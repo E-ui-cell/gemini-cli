@@ -231,6 +231,50 @@ describe('SEA handling utilities', () => {
       expect(config.env['NODE_OPTIONS']).toBeFalsy();
     });
 
+    it('preserves Node arguments and environment in standard Windows mode', () => {
+      const originalPlatform = process.platform;
+      Object.defineProperty(process, 'platform', {
+        value: 'win32',
+        configurable: true,
+      });
+      vi.stubEnv('NODE_OPTIONS', '--existing-flag');
+      process.argv = [
+        'C:\\node\\node.exe',
+        'C:\\app with spaces\\cli.js',
+        '-p',
+        'test',
+      ];
+      process.execArgv = [
+        '--require',
+        'C:\\tools with spaces\\register.cjs',
+        '--require',
+        'C:\\tools with spaces\\register.cjs',
+        '--trace-warnings',
+      ];
+
+      try {
+        const config = getSpawnConfig(
+          ['--max-old-space-size=4096'],
+          ['-p', 'test'],
+        );
+
+        expect(config.spawnArgs).toEqual([
+          ...process.execArgv,
+          '--max-old-space-size=4096',
+          'C:\\app with spaces\\cli.js',
+          '-p',
+          'test',
+        ]);
+        expect(config.env['GEMINI_CLI_NO_RELAUNCH']).toBe('true');
+        expect(config.env['NODE_OPTIONS']).toBe('--existing-flag');
+      } finally {
+        Object.defineProperty(process, 'platform', {
+          value: originalPlatform,
+          configurable: true,
+        });
+      }
+    });
+
     it('handles SEA binary mode with new nodeArgs', () => {
       vi.stubEnv('IS_BINARY', 'true');
       vi.stubEnv('NODE_OPTIONS', '--existing-flag');

@@ -5,7 +5,16 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -109,6 +118,105 @@ describe('Windows 7 package checker', () => {
     const result = spawnSync(process.execPath, [checker], {
       encoding: 'utf8',
     });
+    expect(result.status, result.stderr).toBe(0);
+  });
+});
+
+describe('Windows 7 pinned download checks', () => {
+  const payload = 'pinned test payload';
+  const builder = readFileSync(
+    path.resolve(scriptDir, '../win7/build-package.sh'),
+    'utf8',
+  );
+  const fetchStart = builder.indexOf('fetch() {');
+  const fetchEnd = builder.indexOf('\n}\n\nmkdir -p', fetchStart);
+  if (fetchStart < 0 || fetchEnd < 0) {
+    throw new Error('Could not locate the builder fetch function');
+  }
+  // Exercise the exact shell function without contacting a release host.
+  const fetchFunction = builder.slice(fetchStart, fetchEnd + 2);
+  const pinnedHash = createHash('sha256').update(payload).digest('hex');
+
+  function runPinnedFetch(
+    expectedHash: string,
+    { curlStatus = 0, cached = false } = {},
+  ) {
+    const temp = mkdtempSync(path.join(tmpdir(), 'win7-fetch-'));
+    const binDir = path.join(temp, 'bin');
+    const destination = path.join(temp, 'pinned-artifact');
+    mkdirSync(binDir);
+    const fakeCurl = path.join(binDir, 'curl');
+    writeFileSync(
+      fakeCurl,
+      `#!/bin/sh
+dest=
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "-o" ]; then
+    shift
+    dest=$1
+  fi
+  shift
+done
+if [ "$CURL_STATUS" -ne 0 ]; then
+  echo "simulated download failure" >&2
+  exit "$CURL_STATUS"
+fi
+printf '%s' '${payload}' > "$dest"
+`,
+    );
+    chmodSync(fakeCurl, 0o755);
+    if (cached) {
+      writeFileSync(destination, payload);
+    }
+
+    try {
+      const result = spawnSync(
+        'bash',
+        [
+          '-c',
+          `set -euo pipefail\n${fetchFunction}\nfetch "https://example.invalid/pinned" "$1" "$2"`,
+          'bash',
+          destination,
+          expectedHash,
+        ],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            PATH: `${binDir}:${process.env.PATH ?? ''}`,
+            CURL_STATUS: String(curlStatus),
+          },
+        },
+      );
+      return { result, artifactExists: existsSync(destination) };
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
+  }
+
+  it('fails closed when the pinned download is missing', () => {
+    const { result, artifactExists } = runPinnedFetch(pinnedHash, {
+      curlStatus: 1,
+    });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('simulated download failure');
+    expect(artifactExists).toBe(false);
+  });
+
+  it('rejects an archive whose bytes do not match the pin', () => {
+    const { result } = runPinnedFetch('0'.repeat(64));
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('SHA-256 mismatch');
+  });
+
+  it('accepts a cached archive only when its bytes match the pin', () => {
+    const { result } = runPinnedFetch(pinnedHash, {
+      curlStatus: 1,
+      cached: true,
+    });
+
     expect(result.status, result.stderr).toBe(0);
   });
 });

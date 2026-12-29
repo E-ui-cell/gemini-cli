@@ -57,6 +57,11 @@ rendering, mintty input, mouse behavior, resize, and console rendering.
 - The old console is a limited fallback; ANSI colour, mouse, modified-key, and
   scrolling behavior require real Windows 7 validation.
 - Native `.node` modules are intentionally excluded from the portable bundle.
+- A host bundle inventory found no standalone native executable/library files,
+  but dynamic native loaders, embedded WASM payloads, and third-party
+  clipboard/PowerShell paths still require staged-package review. No clipboard
+  or other external executable is claimed to work on Windows 7 without target
+  validation.
 
 ### Credential fallback boundary
 

@@ -1955,6 +1955,23 @@ describe('resolveRipgrepPath', () => {
         vi.stubEnv('ProgramFiles(x86)', 'C:\\Program Files (x86)');
       });
 
+      it('prefers the bundled native rg.exe without consulting PATH', async () => {
+        const bundledPath = path.resolve(
+          __dirname,
+          'vendor/ripgrep',
+          'rg-win32-x64.exe',
+        );
+        vi.mocked(fileExists).mockImplementation(
+          async (checkPath) => checkPath === bundledPath,
+        );
+        vi.mocked(resolveExecutable).mockClear();
+
+        const resolvedPath = await resolveRipgrepPath();
+
+        expect(resolvedPath).toBe(bundledPath);
+        expect(resolveExecutable).not.toHaveBeenCalled();
+      });
+
       it('should fall back to system PATH if system is trusted on Windows', async () => {
         vi.mocked(fileExists).mockResolvedValue(false);
         vi.mocked(resolveExecutable).mockReturnValue(

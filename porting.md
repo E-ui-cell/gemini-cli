@@ -93,6 +93,9 @@ Not yet complete or proven:
 
 - Validate restart/memory arguments on normal Windows versions and real Windows
   7; host relaunch tests pass, but target validation remains pending.
+- Complete independent archive-byte verification and resolve the recorded Node
+  advisory/release impact discrepancy under F1/A3. The metadata and Git LFS OID
+  are recorded, but the component archives were not independently re-hashed.
 - Test restricted and non-ASCII user accounts with the encrypted-file credential
   fallback.
 - Run the package builder end to end and produce a verified archive.
@@ -131,34 +134,103 @@ versions, native dependencies, downloads, and provenance under review.
 
 Runtime provenance reviewed on 2026-12-29:
 
-- [Official Node v22.24.0 security release](https://nodejs.org/en/blog/release/v22.24.0/)
-  and the
+- **Node.js v22.24.0:** the
+  [official security release](https://nodejs.org/en/blog/release/v22.24.0/) and
   [December 2026 advisory](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
-  are the advisory basis for the pin. The community
-  [DeftKing v22.24.0 release](https://github.com/DeftKing/nodejs-win7/releases/tag/v22.24.0)
-  names `node-v22.24.0-win-x64.7z` with SHA-256
-  `fa6cba917363d52eb8cab37ac779c0c232817cb014ecb683849a2e1eb93a1f4a`. Its
-  Windows 7 claim and the archive bytes still require target and download
-  verification.
-- The
-  [PortableGit release notes](https://github.com/git-for-windows/git/releases/tag/v2.46.2.windows.1)
+  identify it as a security release. The
+  [community release](https://github.com/DeftKing/nodejs-win7/releases/tag/v22.24.0)
+  asset `node-v22.24.0-win-x64.7z` (API asset `880996326`, 23,305,005 bytes)
+  reports SHA-256
+  `fa6cba917363d52eb8cab37ac779c0c232817cb014ecb683849a2e1eb93a1f4a`, matching
+  `NODE_SHA256`. The community repository marks `.7z` files as Git LFS, and its
+  API contents pointer independently records the same OID and 23,305,005-byte
+  size. The community Windows 7 claim is not target validation; the archive was
+  not downloaded and independently re-hashed.
+- **PortableGit v2.46.2.windows.1:** the
+  [release notes](https://github.com/git-for-windows/git/releases/tag/v2.46.2.windows.1)
   list SHA-256
   `58ae5c1a27d3f9ce8518c1a187860973cfa4dd604f518350e84f7baf418fc9fa` for
-  `PortableGit-2.46.2-64-bit.7z.exe`.
-- The
-  [ripgrep 14.1.0 release](https://github.com/BurntSushi/ripgrep/releases/tag/14.1.0)
-  and its
-  [Windows archive checksum asset](https://github.com/BurntSushi/ripgrep/releases/download/14.1.0/ripgrep-14.1.0-x86_64-pc-windows-msvc.zip.sha256)
+  `PortableGit-2.46.2-64-bit.7z.exe` (API asset `194599372`, 61,723,136 bytes),
+  matching `GIT_SHA256`. The API digest is null and the archive was not
+  independently re-hashed.
+- **ripgrep 14.1.0:** the
+  [release](https://github.com/BurntSushi/ripgrep/releases/tag/14.1.0) and
+  [Windows checksum asset](https://github.com/BurntSushi/ripgrep/releases/download/14.1.0/ripgrep-14.1.0-x86_64-pc-windows-msvc.zip.sha256)
   list SHA-256
-  `fe4f75edfaa50f0d4fecbf47696b7629f3449c9c2c5a4da828753139e5a2e203`.
-- The tracked `rg-win32-x64.exe` is identified by
-  `scripts/download-ripgrep-binaries.ts` as `microsoft/ripgrep-prebuilt`
-  `v13.0.0-10`; its embedded version is 13.0.0. Byte-level comparison with that
-  release archive remains pending.
+  `fe4f75edfaa50f0d4fecbf47696b7629f3449c9c2c5a4da828753139e5a2e203` for
+  `ripgrep-14.1.0-x86_64-pc-windows-msvc.zip` (API asset `144124466`, 2,020,417
+  bytes), matching `RG_SHA256`. The checksum asset was retrieved as text; the
+  archive was not independently re-hashed.
+  [Issue #2690](https://github.com/BurntSushi/ripgrep/issues/2690) is closed and
+  the release notes identify its memory-growth fix, so this is a fixed-bug
+  disposition rather than an open CVE claim.
+- **Tracked bundled ripgrep:** `packages/core/vendor/ripgrep/rg-win32-x64.exe`
+  has SHA-256
+  `5075519d24e22733aacdddd218c7023fc94c49150397e1eda5c4f6b866c3174e`, PE machine
+  `0x8664`, and embedded version 13.0.0. `scripts/download-ripgrep-binaries.ts`
+  identifies `microsoft/ripgrep-prebuilt` `v13.0.0-10`; byte-level comparison
+  with that release archive remains pending under F5/A2.
 
-These are publisher metadata checks, not independent archive hashes or proof of
-Windows 7 compatibility. No component archive was downloaded and re-hashed in
-this review.
+**F1 source/metadata review:** primary-source URLs, exact metadata hashes, and
+advisory dispositions are recorded below; no runtime pin was changed.
+Independent archive acquisition/re-hashing remains open under A3/F5, and Windows
+7 validation remains open under B3. These are metadata checks, not independent
+archive hashes or proof of Windows 7 compatibility.
+
+### December 2026 Node advisory disposition
+
+The
+[official December 2026 advisory](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
+and
+[official Node 22.24.0 release notes](https://nodejs.org/en/blog/release/v22.24.0/)
+were checked on 2026-12-29. The release notes list these fixes:
+
+- **High:** `CVE-2026-143941`, `CVE-2026-143942`, `CVE-2026-143943`, and
+  `CVE-2026-143948`.
+- **Medium:** `CVE-2026-143884`, `CVE-2026-143936`, `CVE-2026-143937`,
+  `CVE-2026-143938`, `CVE-2026-143940`, `CVE-2026-143947`, `CVE-2026-144275`,
+  `CVE-2026-144276`, `CVE-2026-144277`, and `CVE-2026-144283`.
+- **Low:** `CVE-2026-123873`.
+
+The advisory’s impact text for `CVE-2026-143936` names Node 26.x/24.x, while the
+22.24.0 release notes list that fix. The advisory also lists `CVE-2026-143946`
+as Node 26.x only and `CVE-2026-143949` as Node 26.x/24.x only; neither appears
+in the 22.24.0 notable-fix list. This source discrepancy is recorded rather than
+resolved by assumption. None of these statements proves that the community
+archive contains the fixes; independent archive verification remains A3/F5.
+
+### Host verification recorded on 2026-12-29
+
+- Focused core tests: **7 files, 530 passed, 2 skipped**. They cover bundled
+  native `rg.exe` selection, trusted system paths with spaces/non-ASCII
+  characters, direct argument spawning, and `GrepTool` fallback registration
+  when ripgrep is unavailable or rejected.
+- Focused CLI restart/update tests: **5 files, 97 passed**. The standard
+  Windows-mode case preserves `process.execArgv`, existing `NODE_OPTIONS`, and
+  script arguments; the existing child guard prevents recursive relaunch.
+  `gemini.test.tsx` also passed **49 tests with 1 skipped** when run with
+  `GEMINI_CLI_TRUST_WORKSPACE=true`.
+- Windows 7 package tests: **10 passed**, including network-free
+  missing-download, hash-mismatch, and valid-cache checks of the builder's hash
+  function.
+- Broader config suites: core **14 files, 511 passed**; CLI **40 files, 1217
+  passed, 1 skipped** with `GEMINI_CLI_TRUST_WORKSPACE=true`.
+- Existing host bundle inventory: **424 files, 52,001,723 bytes**, with no
+  standalone `.node`, `.exe`, `.dll`, `.wasm`, `.so`, or `.dylib` files. The
+  tree-sitter WASM payloads are embedded in JavaScript chunks. Static PE
+  inspection covered the tracked ripgrep executable and the two clipboardy
+  fallback executables; hashes and imports are recorded in
+  `.artifacts/reference/pe-audit.json`.
+
+These are host tests and static inspections only. F2 and A1 remain open because
+staged-package execution and normal-Windows regression validation are not
+complete. No portable package was built or staged in this pass, and no Windows 7
+binary or target behavior was executed or validated. The bundle still contains
+third-party clipboard/PowerShell code, including an existing
+`-ExecutionPolicy Bypass` argument and references to clipboard fallback
+executables that are not present in the bundle. That path was not introduced or
+changed here and remains an A2/F5 review item; dynamic native module loaders and
+embedded assets also require staged-package review.
 
 ## Windows 7 implementation plan
 

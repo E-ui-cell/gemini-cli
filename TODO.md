@@ -62,7 +62,8 @@ Windows 7 compatibility or complete the separate track gates.
     core/CLI type checks, schema/docs checks, bundle/version smoke, package
     source checks, and `git diff --check` pass.
   - The full core config suite was rerun after the remaining edits: 14 files and
-    511 tests passed.
+    511 tests passed. The CLI config suite also passed: 40 files and 1217 tests,
+    with 1 skipped.
 
 - [x] **P2 · D2. Update the documentation status**
 
@@ -105,6 +106,9 @@ unrelated track.
     claim remains pending until its primary source is checked.
   - Acceptance: source URLs, exact artifact hashes, and advisory dispositions
     are recorded. Do not change a runtime pin without that review.
+  - Review result: source URLs, release metadata, the Git LFS OID, and advisory
+    dispositions are recorded in `porting.md`. Independent archive re-hashing
+    and the CVE-2026-143936 source discrepancy remain open; F1 is not closed.
 
 - [ ] **P0 · F2. Verify ripgrep discovery, trust, and package paths**
 
@@ -113,6 +117,10 @@ unrelated track.
     weaken trust checks or assume a Windows 7 runtime download is safe.
   - Acceptance: focused tests prove which binary is used and that fallback is
     safe; path and provenance results are recorded.
+  - Host result: 7 files, 530 passed, 2 skipped; bundled native selection,
+    trusted paths with spaces/non-ASCII characters, direct spawning, and
+    `GrepTool` fallback are covered. Staged-package and target execution remain
+    F5/B1/B3; see `porting.md` for path and provenance results.
 
 - [ ] **P1 · F3. Test Windows 7 ANSI, console, and Ink behavior**
 
@@ -137,6 +145,9 @@ unrelated track.
     as a substitute for Windows 7 target testing.
   - Acceptance: PE/hash/package audits and target results are recorded before
     claiming a verified portable package.
+  - Host audit: static PE inspection covers the tracked ripgrep executable and
+    two clipboardy fallback executables. No staged package or target result is
+    available; the third-party clipboard/PowerShell path remains under review.
 
 - [ ] **P0 · F8. Keep track gates separate**
 
@@ -155,6 +166,10 @@ unrelated track.
     globally without an explicit restart-behavior decision.
   - Acceptance: restart tests prove no recursive relaunch, no lost Node
     arguments, and no regression on normal Windows versions.
+  - Host result: 5 files, 97 passed; Windows-mode argument preservation and the
+    child recursion guard are covered. Normal-Windows regression and real
+    Windows restart validation remain open under A1/B3; see `porting.md` for the
+    exact scope.
 
 - [ ] **P1 · A2. Complete the native-dependency audit**
 
@@ -162,6 +177,9 @@ unrelated track.
     external executables, split chunks, WASM/assets, and license files.
   - Acceptance: unused native modules are excluded; every shipped executable has
     a recorded compatibility review and provenance.
+  - Host audit: the existing bundle has 424 files and no standalone native
+    executable/library files. Dynamic loaders, embedded WASM payloads, and the
+    third-party clipboard/PowerShell path still require staged-package review.
 
 - [ ] **P1 · A3. Verify pinned downloads and runtime advisories**
 
@@ -169,6 +187,9 @@ unrelated track.
     staged paths against primary sources.
   - Acceptance: the builder fails closed on a missing or mismatched hash and
     does not silently substitute a newer incompatible tool.
+  - Host result: 10 package tests pass, including missing-download,
+    hash-mismatch, and valid-cache checks. Independent archive downloads and
+    staged-path verification remain open.
 
 - [ ] **P1 · A4. Validate native-dependency reduction on Windows 7**
 

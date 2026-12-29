@@ -27,6 +27,26 @@ Antigravity requests were made during the source review.
 - No provider, proxy, or live Antigravity integration is approved by this
   documentation update.
 
+## Runtime provenance sources reviewed on 2026-12-29
+
+- [Official Node 22.24.0 security release](https://nodejs.org/en/blog/release/v22.24.0/)
+  and
+  [December 2026 advisory](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
+- [Community Node v22.24.0 release](https://github.com/DeftKing/nodejs-win7/releases/tag/v22.24.0)
+- [PortableGit v2.46.2.windows.1 release notes](https://github.com/git-for-windows/git/releases/tag/v2.46.2.windows.1)
+- [ripgrep 14.1.0 release](https://github.com/BurntSushi/ripgrep/releases/tag/14.1.0)
+  and its
+  [Windows checksum asset](https://github.com/BurntSushi/ripgrep/releases/download/14.1.0/ripgrep-14.1.0-x86_64-pc-windows-msvc.zip.sha256)
+- [ripgrep issue #2690](https://github.com/BurntSushi/ripgrep/issues/2690),
+  closed as completed and addressed by the 14.1.0 release notes
+
+The metadata hashes agree with the builder pins, but the component archives were
+not independently downloaded and re-hashed. The Node advisory and 22.24.0
+release notes disagree about the Node 22.x impact of CVE-2026-143936; that
+discrepancy and the complete advisory disposition are recorded in
+[`porting.md`](porting.md). These sources do not establish Windows 7
+compatibility.
+
 ## Windows 7 and the Pi port
 
 - [Pi Windows 7 notes](https://github.com/misakano7545/pi-win7/blob/main/.pi/skills/win7.md)
