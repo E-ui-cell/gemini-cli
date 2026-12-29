@@ -5,8 +5,9 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -50,6 +51,33 @@ describe('Windows 7 package shims', () => {
     expect(width.adjustSize(80)).toBe(79);
     expect(width.adjustSize(1)).toBe(1);
     expect(width.adjustSize('80')).toBe('80');
+  });
+
+  it('requests console fallback when the mintty startup probe is unwritable', () => {
+    const temp = mkdtempSync(path.join(tmpdir(), 'win7-launcher-'));
+    const notDirectory = path.join(temp, 'not-a-directory');
+    writeFileSync(notDirectory, 'x');
+
+    try {
+      const result = spawnSync(
+        process.execPath,
+        [path.join(packageDir, 'win7-mintty-launch.cjs'), 'cli.js'],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            TMPDIR: notDirectory,
+            TMP: notDirectory,
+            TEMP: notDirectory,
+          },
+        },
+      );
+
+      expect(result.status, result.stderr).toBe(1);
+      expect(result.stderr).toContain('console fallback required');
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
   });
 });
 

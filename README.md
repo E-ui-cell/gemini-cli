@@ -37,12 +37,13 @@ documentation links.
 (`project-papers.zip` on this branch). It contains handoff papers and related
 documentation only, not the full source repository.
 
-GitHub reports PR #1 as **merged** at `ceccb8a`. Its experimental Windows 7 SP1
-x64 path uses a pinned community Node.js runtime, mintty, a non-PTY shell
-fallback, encrypted file credentials, and disabled automatic updates. Later
-documentation and archive commits are on this branch and are not assumed to be
-on `main`. The Windows 7 path is not an officially supported release and has not
-been validated interactively on real Windows 7 hardware.
+GitHub reports PR #1 as **merged** in merge commit `fe10d3b` (`ceccb8a` is the
+PR head). Its experimental Windows 7 SP1 x64 path uses a pinned community
+Node.js runtime, mintty, a non-PTY shell fallback, encrypted file credentials,
+and disabled automatic updates. Later documentation and archive commits are on
+this branch and are not on `main`. The Windows 7 path is not an officially
+supported release and has not been validated interactively on real Windows 7
+hardware.
 
 ### Document map
 

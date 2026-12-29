@@ -18,9 +18,9 @@ Start with the P0 items that unblock the next agent. P1 jobs can proceed in
 parallel; P2 jobs should not delay a necessary safety or validation fix. Track
 separation below prevents a P0 item in one track from silently gating another.
 
-**Status:** GitHub reports PR #1 as **merged** at `ceccb8a`. Later commits,
-including the documentation archive and this review triage, are on
-`arena/2a4dc640-gemini-cli`; do not describe them as merged without verifying
+**Status:** GitHub reports PR #1 as **merged** in merge commit `fe10d3b`
+(`ceccb8a` is the PR head). Later commits, including the documentation archive
+and this review triage, are on `arena/2a4dc640-gemini-cli` and are not on
 `main`. The Helium review is triage input, not verified ground truth. External
 CVE, upstream-issue, OS/KB, and platform claims require primary-source or target
 environment verification before implementation.

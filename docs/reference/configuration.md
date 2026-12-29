@@ -1791,7 +1791,7 @@ their corresponding top-level category object in your `settings.json` file.
   - **Default:** `true`
   - **Requires restart:** Yes
 
-- **`tools.sandbox`** (string):
+- **`tools.sandbox`** (boolean | string | object):
 
   - **Description:** Legacy full-process sandbox execution environment. Set to a
     boolean to enable or disable the sandbox, provide a string path to a sandbox
@@ -2622,7 +2622,7 @@ of v0.3.0:
     "usageStatisticsEnabled": true
   },
   "model": {
-    "name": "gemini-1.5-pro-latest",
+    "name": "gemini-2.5-pro",
     "maxSessionTurns": 10,
     "summarizeToolOutput": {
       "run_shell_command": {
@@ -2853,12 +2853,14 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
 
 ### Environment variable redaction
 
-To prevent accidental leakage of sensitive information, Gemini CLI automatically
-redacts potential secrets from environment variables when executing tools (such
-as shell commands). This "best effort" redaction applies to variables inherited
-from the system or loaded from `.env` files.
+To prevent accidental leakage of sensitive information, Gemini CLI can redact
+potential secrets from environment variables when executing tools (such as shell
+commands). This "best effort" redaction applies to variables inherited from the
+system or loaded from `.env` files. Redaction is disabled by default for
+ordinary local execution; GitHub Actions runs can enforce stricter sanitization
+when `GITHUB_SHA` is present or `SURFACE=Github`.
 
-**Default Redaction Rules:**
+**Default Redaction Rules (when redaction is active):**
 
 - **By Name:** Variables are redacted if their names contain sensitive terms
   like `TOKEN`, `SECRET`, `PASSWORD`, `KEY`, `AUTH`, `CREDENTIAL`, `PRIVATE`, or
@@ -2883,16 +2885,21 @@ from the system or loaded from `.env` files.
 
 You can customize this behavior in your `settings.json` file:
 
-- **`security.allowedEnvironmentVariables`**: A list of variable names to
-  _never_ redact, even if they match sensitive patterns.
-- **`security.blockedEnvironmentVariables`**: A list of variable names to
-  _always_ redact, even if they don't match sensitive patterns.
+- **`security.environmentVariableRedaction.enabled`**: Enables environment
+  variable redaction. The default is `false` for ordinary local execution.
+- **`security.environmentVariableRedaction.allowed`**: A list of variable names
+  to exempt from name-based redaction. Sensitive value patterns still apply.
+- **`security.environmentVariableRedaction.blocked`**: A list of variable names
+  to redact even if they do not match the default sensitive patterns.
 
 ```json
 {
   "security": {
-    "allowedEnvironmentVariables": ["MY_PUBLIC_KEY", "NOT_A_SECRET_TOKEN"],
-    "blockedEnvironmentVariables": ["INTERNAL_IP_ADDRESS"]
+    "environmentVariableRedaction": {
+      "enabled": true,
+      "allowed": ["PUBLIC_BUILD_ID"],
+      "blocked": ["INTERNAL_IP_ADDRESS"]
+    }
   }
 }
 ```
@@ -3105,8 +3112,11 @@ file modifications) within a sandboxed environment to protect your system.
 Sandboxing is disabled by default, but you can enable it in a few ways:
 
 - Using `--sandbox` or `-s` flag.
-- Setting `GEMINI_SANDBOX` environment variable.
-- Sandbox is enabled when using `--yolo` or `--approval-mode=yolo` by default.
+- Setting the `GEMINI_SANDBOX` environment variable.
+- Setting `tools.sandbox` in `settings.json`.
+
+`--yolo` and `--approval-mode=yolo` change tool-approval behavior only; they do
+not enable sandboxing.
 
 By default, it uses a pre-built `gemini-cli-sandbox` Docker image.
 

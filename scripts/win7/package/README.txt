@@ -85,9 +85,9 @@ From a development checkout with Node, npm, curl, sha256sum, and 7z installed:
 
 The script writes .artifacts/gemini-cli-win7-x64 and a zip archive. Use
 --skip-build when bundle/ already exists, or --skip-zip to leave only the
-unpacked directory. The script is designed to SHA-256-check downloads, but the
-Git and ripgrep hash values still require independent verification. See
-SOURCES.txt in the package for component provenance.
+unpacked directory. The script SHA-256-checks downloads against recorded
+values. Publisher metadata and independent archive verification are separate
+steps; see SOURCES.txt in the package for component provenance and limitations.
 
 The Node runtime is a community build from DeftKing/nodejs-win7, not an official
 Node.js release. Its license and third-party notices are included in

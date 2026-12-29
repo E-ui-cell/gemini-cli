@@ -13,13 +13,19 @@ Requirements on the build machine: Node.js, npm, curl, `sha256sum`, and 7-Zip.
 ```
 
 The output is written to `.artifacts/gemini-cli-win7-x64/` and
-`.artifacts/gemini-cli-win7-x64.zip`. The builder is designed to download and
-hash-check these pinned components; the Git and ripgrep hashes still require
-independent verification:
+`.artifacts/gemini-cli-win7-x64.zip`. The builder downloads and hash-checks
+these pinned components. Provenance status as of 2026-12-29:
 
-- DeftKing `nodejs-win7` v22.23.2 (community Node runtime)
-- PortableGit v2.46.2 (bash, stty, and mintty)
-- ripgrep 14.1.0
+- DeftKing `nodejs-win7` v22.24.0 (community Node runtime): the archive digest
+  comes from GitHub release metadata; the archive was not downloaded or
+  independently re-hashed here.
+- PortableGit v2.46.2 (bash, stty, and mintty): the recorded archive hash
+  matches the publisher's release notes; the archive was not downloaded or
+  independently re-hashed here.
+- ripgrep 14.1.0: the recorded archive hash matches the publisher's `.sha256`
+  release asset; the archive was not downloaded or independently re-hashed here.
+
+None of these metadata checks establishes target-machine compatibility.
 
 Use `--skip-build` with an existing `bundle/` directory, or `--skip-zip` for an
 unpacked directory only. Generated packages and downloaded archives are ignored
@@ -35,8 +41,9 @@ powershell -File .\verify.ps1
 ```
 
 Then run `gemini.bat` interactively. The verification script checks files and
-non-interactive startup; only a real Windows 7 machine can validate the TUI,
-Ink/ANSI rendering, mintty input, mouse behavior, resize, and console rendering.
+non-interactive startup; it does not validate SP1 updates or Git/TLS
+configuration. Only a real Windows 7 machine can validate the TUI, Ink/ANSI
+rendering, mintty input, mouse behavior, resize, and console rendering.
 
 ## Compatibility boundaries
 

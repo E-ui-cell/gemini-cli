@@ -13,9 +13,9 @@ ZIP_PATH="$OUT_DIR/gemini-cli-win7-x64.zip"
 BUILD=1
 MAKE_ZIP=1
 
-NODE_TAG="v22.23.2"
-NODE_ARCHIVE="node-v22.23.2-win-x64.7z"
-NODE_SHA256="78974ffc058fc73e72633b5772f2b162e0d26ddb8bf6a03214f202291617f618"
+NODE_TAG="v22.24.0"
+NODE_ARCHIVE="node-v22.24.0-win-x64.7z"
+NODE_SHA256="fa6cba917363d52eb8cab37ac779c0c232817cb014ecb683849a2e1eb93a1f4a"
 GIT_TAG="v2.46.2.windows.1"
 GIT_ARCHIVE="PortableGit-2.46.2-64-bit.7z.exe"
 GIT_SHA256="58ae5c1a27d3f9ce8518c1a187860973cfa4dd604f518350e84f7baf418fc9fa"
@@ -169,7 +169,7 @@ Gemini CLI Windows 7 experimental package
 Node.js: DeftKing/nodejs-win7 ${NODE_TAG} (${NODE_ARCHIVE})
   https://github.com/DeftKing/nodejs-win7/releases/download/${NODE_TAG}/${NODE_ARCHIVE}
   sha256 ${NODE_SHA256}
-  license: https://github.com/DeftKing/nodejs-win7/blob/main/node-22.23.2/LICENSE.txt
+  license: https://github.com/DeftKing/nodejs-win7/blob/main/node-22.24.0/LICENSE.txt
   license sha256 c738ae413cf561f174e34f6961f8ca458aae2369a73640dda6234c629b98bcc4
 PortableGit: ${GIT_TAG} (${GIT_ARCHIVE})
   https://github.com/git-for-windows/git/releases/download/${GIT_TAG}/${GIT_ARCHIVE}

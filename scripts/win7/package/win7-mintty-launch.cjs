@@ -23,12 +23,15 @@ const ttyShim = path.join(__dirname, 'win7-mintty-tty.cjs');
 const minttyPath = path.join(__dirname, 'git', 'usr', 'bin', 'mintty.exe');
 const START_TIMEOUT_MS = 8000;
 
-let probeWritable = true;
 try {
   fs.writeFileSync(probePath, 'probe\n');
 } catch {
-  // A read-only temporary directory should not prevent mintty from starting.
-  probeWritable = false;
+  // Without a probe, the batch launcher cannot distinguish a successful start
+  // from a mintty failure. Return nonzero so gemini.bat uses the console.
+  console.error(
+    '[mintty] unable to create startup probe; console fallback required',
+  );
+  process.exit(1);
 }
 
 const child = spawn(
@@ -62,7 +65,7 @@ child.unref();
 
 const deadline = Date.now() + START_TIMEOUT_MS;
 function waitForStart() {
-  if (!probeWritable || !fs.existsSync(probePath)) process.exit(0);
+  if (!fs.existsSync(probePath)) process.exit(0);
   if (Date.now() >= deadline) {
     try {
       fs.unlinkSync(probePath);

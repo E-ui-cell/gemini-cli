@@ -41,8 +41,9 @@ The Helium audit is useful review input, not official documentation or verified
 ground truth. Its `D-01`–`D-08` and `U-01`–`U-09` themes remain triage items;
 external CVE, upstream-issue, Windows KB, and platform claims must be checked
 against primary sources or target tests before they become requirements. GitHub
-reports PR #1 as merged at `ceccb8a`; the follow-up ZIP/plan commits are not
-automatically on `main`. See `TODO.md` F1–F8 for the detailed dispositions.
+reports PR #1 as merged in merge commit `fe10d3b` (`ceccb8a` is the PR head);
+the follow-up ZIP/plan commits are not on `main`. See `TODO.md` F1–F8 for the
+detailed dispositions.
 
 Use three separate execution tracks:
 
@@ -118,9 +119,40 @@ The port uses:
 - pinned compatible command-line tools such as ripgrep;
 - explicit exclusion of incompatible native dependencies.
 
-The builder pins Node `v22.23.2`, Git `v2.46.2.windows.1`, and ripgrep `14.1.0`.
+The builder pins Node `v22.24.0`, Git `v2.46.2.windows.1`, and ripgrep `14.1.0`.
 The community Node runtime is not an official Node.js release. Keep runtime
 versions, native dependencies, downloads, and provenance under review.
+
+Runtime provenance reviewed on 2026-12-29:
+
+- [Official Node v22.24.0 security release](https://nodejs.org/en/blog/release/v22.24.0/)
+  and the
+  [December 2026 advisory](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
+  are the advisory basis for the pin. The community
+  [DeftKing v22.24.0 release](https://github.com/DeftKing/nodejs-win7/releases/tag/v22.24.0)
+  names `node-v22.24.0-win-x64.7z` with SHA-256
+  `fa6cba917363d52eb8cab37ac779c0c232817cb014ecb683849a2e1eb93a1f4a`. Its
+  Windows 7 claim and the archive bytes still require target and download
+  verification.
+- The
+  [PortableGit release notes](https://github.com/git-for-windows/git/releases/tag/v2.46.2.windows.1)
+  list SHA-256
+  `58ae5c1a27d3f9ce8518c1a187860973cfa4dd604f518350e84f7baf418fc9fa` for
+  `PortableGit-2.46.2-64-bit.7z.exe`.
+- The
+  [ripgrep 14.1.0 release](https://github.com/BurntSushi/ripgrep/releases/tag/14.1.0)
+  and its
+  [Windows archive checksum asset](https://github.com/BurntSushi/ripgrep/releases/download/14.1.0/ripgrep-14.1.0-x86_64-pc-windows-msvc.zip.sha256)
+  list SHA-256
+  `fe4f75edfaa50f0d4fecbf47696b7629f3449c9c2c5a4da828753139e5a2e203`.
+- The tracked `rg-win32-x64.exe` is identified by
+  `scripts/download-ripgrep-binaries.ts` as `microsoft/ripgrep-prebuilt`
+  `v13.0.0-10`; its embedded version is 13.0.0. Byte-level comparison with that
+  release archive remains pending.
+
+These are publisher metadata checks, not independent archive hashes or proof of
+Windows 7 compatibility. No component archive was downloaded and re-hashed in
+this review.
 
 ## Windows 7 implementation plan
 
