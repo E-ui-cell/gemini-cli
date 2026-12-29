@@ -14,6 +14,7 @@ import {
   WRITE_FILE_TOOL_NAME,
   EDIT_TOOL_NAME,
   WEB_FETCH_TOOL_NAME,
+  WEB_SEARCH_TOOL_NAME,
   ASK_USER_TOOL_NAME,
   debugLogger,
   ApprovalMode,
@@ -1199,6 +1200,28 @@ describe('mergeExcludeTools', () => {
     const argv = await parseArguments(createTestMergedSettings());
     const config = await loadCliConfig(settings, 'test-session', argv);
     expect(config.getExcludeTools()).toEqual(new Set([]));
+  });
+
+  it('should disable Google Search through the dedicated setting', async () => {
+    const settings = createTestMergedSettings({
+      tools: { googleSearch: false },
+    });
+    process.argv = ['node', 'script.js'];
+    const argv = await parseArguments(createTestMergedSettings());
+    const config = await loadCliConfig(settings, 'test-session', argv);
+
+    expect(config.isGoogleSearchEnabled()).toBe(false);
+    expect(config.getExcludeTools()).toEqual(new Set([WEB_SEARCH_TOOL_NAME]));
+  });
+
+  it('should keep Google Search enabled by default', async () => {
+    const settings = createTestMergedSettings();
+    process.argv = ['node', 'script.js'];
+    const argv = await parseArguments(createTestMergedSettings());
+    const config = await loadCliConfig(settings, 'test-session', argv);
+
+    expect(config.isGoogleSearchEnabled()).toBe(true);
+    expect(config.getExcludeTools()).not.toContain(WEB_SEARCH_TOOL_NAME);
   });
 
   it('should return default excludes when no excludeTools are specified and it is not interactive', async () => {

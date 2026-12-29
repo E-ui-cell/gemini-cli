@@ -104,6 +104,14 @@ class WebSearchToolInvocation extends BaseToolInvocation<
       };
     }
 
+    if (!this.context.config.isGoogleSearchEnabled()) {
+      return {
+        llmContent:
+          'Google Search is disabled by the tools.googleSearch setting.',
+        returnDisplay: 'Google Search is disabled.',
+      };
+    }
+
     const geminiClient = this.context.geminiClient;
 
     // One deadline covers the whole search, retries included. A local

@@ -302,6 +302,7 @@ export { logBillingEvent } from './telemetry/loggers.js';
 export * from './telemetry/constants.js';
 export { createSessionId } from './utils/session.js';
 export * from './utils/compatibility.js';
+export * from './utils/windows7.js';
 export * from './utils/browser.js';
 export { Storage } from './config/storage.js';
 

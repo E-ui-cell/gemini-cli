@@ -50,6 +50,7 @@ import {
   getCurrentGeminiMdFilename,
 } from '../tools/memoryTool.js';
 import { WebSearchTool } from '../tools/web-search.js';
+import { WEB_SEARCH_TOOL_NAME } from '../tools/definitions/base-declarations.js';
 import { AskUserTool } from '../tools/ask-user.js';
 import { UpdateTopicTool } from '../tools/topicTool.js';
 import { TopicState } from './topicState.js';
@@ -609,6 +610,8 @@ export interface ConfigParameters {
   embeddingModel?: string;
   sandbox?: SandboxConfig;
   toolSandboxing?: boolean;
+  /** Enable the Google Search tool and built-in Google Search model config. */
+  googleSearchEnabled?: boolean;
   targetDir: string;
   debugMode: boolean;
   question?: string;
@@ -789,6 +792,7 @@ export class Config implements McpContext, AgentLoopContext {
   readonly modelConfigService: ModelConfigService;
   private readonly embeddingModel: string;
   private readonly sandbox: SandboxConfig | undefined;
+  private readonly googleSearchEnabled: boolean;
   private _sandboxForbiddenPaths: string[] | undefined;
   private readonly targetDir: string;
   private _ripgrepPathPromise?: Promise<string | null>;
@@ -1074,6 +1078,7 @@ export class Config implements McpContext, AgentLoopContext {
     this.debugMode = params.debugMode;
     this.question = params.question;
     this.worktreeSettings = params.worktreeSettings;
+    this.googleSearchEnabled = params.googleSearchEnabled ?? true;
 
     this.coreTools = params.coreTools;
     this.mainAgentTools = params.mainAgentTools;
@@ -1204,6 +1209,7 @@ export class Config implements McpContext, AgentLoopContext {
 
     this.modelConfigService = new ModelConfigService(
       modelConfigServiceConfig ?? DEFAULT_MODEL_CONFIGS,
+      () => this.googleSearchEnabled,
     );
 
     this.experimentalAutoMemory = params.experimentalAutoMemory ?? false;
@@ -2197,6 +2203,10 @@ export class Config implements McpContext, AgentLoopContext {
     return this.sandbox?.enabled ?? false;
   }
 
+  isGoogleSearchEnabled(): boolean {
+    return this.googleSearchEnabled;
+  }
+
   getSandboxAllowedPaths(): string[] {
     const paths = [...(this.sandbox?.allowedPaths ?? [])];
     const globalTempDir = Storage.getGlobalTempDir();
@@ -2482,6 +2492,9 @@ export class Config implements McpContext, AgentLoopContext {
   ): Set<string> | undefined {
     // Right now this is present for backward compatibility with settings.json exclude
     const excludeToolsSet = new Set([...(this.excludeTools ?? [])]);
+    if (!this.googleSearchEnabled) {
+      excludeToolsSet.add(WEB_SEARCH_TOOL_NAME);
+    }
     for (const extension of this.getExtensionLoader().getExtensions()) {
       if (!extension.isActive) {
         continue;

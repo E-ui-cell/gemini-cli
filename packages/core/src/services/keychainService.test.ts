@@ -210,6 +210,20 @@ describe('KeychainService', () => {
       );
     });
 
+    it('should use file storage without loading keytar in Windows 7 compatibility mode', async () => {
+      process.env['GEMINI_CLI_WIN7'] = '1';
+
+      const available = await service.isAvailable();
+
+      expect(available).toBe(true);
+      expect(mockKeytar.getPassword).not.toHaveBeenCalled();
+      expect(mockKeytar.setPassword).not.toHaveBeenCalled();
+      expect(coreEvents.emitTelemetryKeychainAvailability).toHaveBeenCalledWith(
+        expect.objectContaining({ available: false }),
+      );
+      expect(FileKeychain).toHaveBeenCalled();
+    });
+
     it('should cache the result and handle concurrent initialization attempts once', async () => {
       await Promise.all([
         service.isAvailable(),

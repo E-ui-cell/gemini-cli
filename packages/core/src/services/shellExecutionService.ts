@@ -6,6 +6,7 @@
 
 import stripAnsi from 'strip-ansi';
 import { getPty, type PtyImplementation } from '../utils/getPty.js';
+import { isWindows7CompatibilityEnabled } from '../utils/windows7.js';
 import { spawn as cpSpawn, type ChildProcess } from 'node:child_process';
 import { TextDecoder } from 'node:util';
 import type { Writable } from 'node:stream';
@@ -480,7 +481,8 @@ export class ShellExecutionService {
     shouldUseNodePty: boolean,
     shellExecutionConfig: ShellExecutionConfig,
   ): Promise<ShellExecutionHandle> {
-    if (shouldUseNodePty) {
+    const canUsePty = shouldUseNodePty && !isWindows7CompatibilityEnabled();
+    if (canUsePty) {
       const ptyInfo = await getPty();
       if (ptyInfo) {
         try {
@@ -504,7 +506,7 @@ export class ShellExecutionService {
       onOutputEvent,
       abortSignal,
       shellExecutionConfig,
-      shouldUseNodePty,
+      canUsePty,
     );
   }
 

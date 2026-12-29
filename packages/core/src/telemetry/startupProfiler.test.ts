@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import * as os from 'node:os';
 import { StartupProfiler } from './startupProfiler.js';
 import type { Config } from '../config/config.js';
 import { debugLogger } from '../utils/debugLogger.js';
@@ -365,6 +366,20 @@ describe('StartupProfiler', () => {
         expect.objectContaining({ phase: 'complete_phase' }),
       );
     });
+    it('should handle an unavailable OS release lookup', () => {
+      vi.mocked(os.release).mockImplementation(() => {
+        throw new Error('release is unavailable');
+      });
+      const handle = profiler.start('test_phase');
+      handle?.end();
+
+      expect(() => profiler.flush(mockConfig)).not.toThrow();
+      expect(logStartupStats).toHaveBeenCalledWith(
+        mockConfig,
+        expect.objectContaining({ os_release: 'unknown' }),
+      );
+    });
+
     it('should log startup stats event', () => {
       const handle = profiler.start('test_phase');
       handle?.end();

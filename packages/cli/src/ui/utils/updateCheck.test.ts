@@ -9,6 +9,7 @@ import { checkForUpdates } from './updateCheck.js';
 import type { LoadedSettings } from '../../config/settings.js';
 
 const getPackageJson = vi.hoisted(() => vi.fn());
+const isWindows7CompatibilityEnabled = vi.hoisted(() => vi.fn());
 const debugLogger = vi.hoisted(() => ({
   warn: vi.fn(),
 }));
@@ -34,6 +35,7 @@ vi.mock('@google/gemini-cli-core', () => ({
     preview: 1,
     stable: 2,
   },
+  isWindows7CompatibilityEnabled,
 }));
 
 const latestVersion = vi.hoisted(() => vi.fn());
@@ -47,6 +49,7 @@ describe('checkForUpdates', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.resetAllMocks();
+    isWindows7CompatibilityEnabled.mockReturnValue(false);
     // Clear DEV environment variable before each test
     delete process.env['DEV'];
 
@@ -80,6 +83,16 @@ describe('checkForUpdates', () => {
     });
     latestVersion.mockResolvedValue('1.1.0');
     const result = await checkForUpdates(mockSettings);
+    expect(result).toBeNull();
+    expect(getPackageJson).not.toHaveBeenCalled();
+    expect(latestVersion).not.toHaveBeenCalled();
+  });
+
+  it('should skip all update checks in Windows 7 compatibility mode', async () => {
+    isWindows7CompatibilityEnabled.mockReturnValue(true);
+
+    const result = await checkForUpdates(mockSettings);
+
     expect(result).toBeNull();
     expect(getPackageJson).not.toHaveBeenCalled();
     expect(latestVersion).not.toHaveBeenCalled();

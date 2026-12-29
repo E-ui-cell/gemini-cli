@@ -1185,4 +1185,45 @@ describe('ModelConfigService', () => {
       );
     });
   });
+
+  describe('Google Search toggle', () => {
+    it('should preserve built-in Google Search by default', () => {
+      const service = new ModelConfigService(DEFAULT_MODEL_CONFIGS);
+
+      expect(
+        service.getResolvedConfig({ model: 'web-search' }).generateContentConfig
+          .tools,
+      ).toEqual([{ googleSearch: {} }]);
+    });
+
+    it('should remove only Google Search declarations when disabled', () => {
+      const functionDeclarations = [{ name: 'local_lookup' }];
+      const config: ModelConfigServiceConfig = {
+        aliases: {
+          search: {
+            modelConfig: {
+              model: 'test-model',
+              generateContentConfig: {
+                temperature: 0.2,
+                tools: [
+                  { googleSearch: {}, functionDeclarations },
+                  { googleSearchRetrieval: {} },
+                  { urlContext: {} },
+                ],
+              },
+            },
+          },
+        },
+      };
+      const service = new ModelConfigService(config, () => false);
+
+      expect(service.getResolvedConfig({ model: 'search' })).toEqual({
+        model: 'test-model',
+        generateContentConfig: {
+          temperature: 0.2,
+          tools: [{ functionDeclarations }, { urlContext: {} }],
+        },
+      });
+    });
+  });
 });

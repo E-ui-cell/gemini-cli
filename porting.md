@@ -1,0 +1,550 @@
+# Porting overview: Windows 7 and Antigravity
+
+**Reference papers:** [`PAPERS.md`](PAPERS.md) contains the curated source and
+documentation links.
+
+**Audience:** coding agents and maintainers working on this branch. This is an
+implementation handoff, not end-user documentation. See [`TODO.md`](TODO.md) for
+the detailed P0/P1/P2 checklist and acceptance criteria.
+
+## What we are doing
+
+- Build an experimental, portable Gemini CLI for Windows 7 SP1 x64.
+- Adapt Gemini CLI to use a pinned community Node.js runtime, mintty, compatible
+  shell and credential fallbacks, and a frozen portable package.
+- Plan Antigravity model access through an endpoint in Gemini CLI.
+
+## What we are implementing
+
+- Windows NT 6.1 detection and compatibility guards.
+- `child_process` shell execution, encrypted file credentials, and disabled
+  automatic updates in compatibility mode.
+- Portable-package launchers, terminal shims, verification, provenance, and
+  licenses under `scripts/win7/`.
+- An Antigravity provider/endpoint plan, including a third-party protocol
+  review.
+- Evaluate optional cmd, PowerShell, pwsh, and Git Bash routing without
+  weakening command policy or changing the safe default.
+- Ship Windows 7 portable settings with both sandbox modes disabled and provide
+  an explicit Google Search grounding toggle.
+- Design native Antigravity grounding as a high-priority provider feature, with
+  a safe enable/disable control and contract tests.
+
+**Status:** the Windows 7 work is a source patch plus package scaffolding, not
+an officially supported or hardware-validated release. No native Antigravity
+provider has been implemented.
+
+## Current Windows 7 state
+
+Implemented source safeguards:
+
+- Detect Windows NT 6.1 directly or through `GEMINI_CLI_WIN7=1`, with guarded OS
+  release lookups.
+- Avoid native PTY/ConPTY and use `child_process` for shell execution.
+- Avoid native keytar and use encrypted file credential storage.
+- Skip automatic update checks and updates in compatibility mode.
+- Preserve normal supervisor relaunch behavior without allowing recursive
+  relaunch.
+- Provide portable-package launchers, terminal shims, verification, provenance,
+  and license files under `scripts/win7/`.
+
+Relevant entry points:
+
+- `packages/core/src/utils/windows7.ts`
+- `packages/cli/src/utils/windows7.ts`
+- `packages/core/src/utils/getPty.ts`
+- `packages/core/src/services/shellExecutionService.ts`
+- `packages/core/src/services/keychainService.ts`
+- `packages/cli/src/ui/utils/updateCheck.ts`
+- `packages/cli/src/utils/handleAutoUpdate.ts`
+- `scripts/win7/build-package.sh`
+
+Not yet complete or proven:
+
+- Review the remaining restart/memory-argument path, especially
+  `getNodeMemoryArgs()` and preservation of `process.execArgv`.
+- Run the package builder end to end and produce a verified archive.
+- Validate `verify.ps1` with PowerShell; only static checks are available here.
+- Test interactive restart, keyboard, mouse, resize, authentication, shell, Git,
+  ripgrep, credentials, and model streaming on real Windows 7 hardware.
+- Verify Git and ripgrep download hashes; the pinned builder does not prove a
+  binary works on Windows 7.
+
+Focused host unit tests, static package checks, type checks, bundling, and
+version smoke tests have passed during development. A full core config suite
+attempt also timed out in initialization tests; the focused new tests pass, but
+that broader suite remains a validation limitation. These checks do **not**
+establish Windows 7 compatibility. `__COMPAT_LAYER=WIN7RTM` is not a valid
+substitute for target testing.
+
+## How the Pi Windows 7 port works
+
+Reference: [`misakano7545/pi-win7`](https://github.com/misakano7545/pi-win7),
+especially its
+[Windows 7 notes](https://github.com/misakano7545/pi-win7/blob/main/.pi/skills/win7.md).
+
+The port uses:
+
+- a pinned community Node.js runtime instead of the official Bun-based Windows
+  executable;
+- a portable JavaScript package rather than a Bun/SEA executable;
+- PortableGit and mintty, with mintty providing the preferred real PTY;
+- pinned compatible command-line tools such as ripgrep;
+- explicit exclusion of incompatible native dependencies.
+
+The builder pins Node `v22.23.2`, Git `v2.46.2.windows.1`, and ripgrep `14.1.0`.
+The community Node runtime is not an official Node.js release. Keep runtime
+versions, native dependencies, downloads, and provenance under review.
+
+## Windows 7 implementation plan
+
+### 1. Freeze the target
+
+Support only Windows 7 SP1 x64 (NT 6.1.7601) as the experimental target. Pin the
+Node.js runtime and external tools. Use mintty for interactive sessions and
+treat the old console as a limited fallback. Disable automatic self-updates.
+
+### 2. Audit the runtime and dependencies
+
+Inspect the production bundle and dynamic imports for native `.node` modules,
+SEA/Bun assumptions, missing Node APIs, and external executables. Check ripgrep
+and other PE binaries for required Windows APIs. Do not add native dependencies
+without a Windows 7 compatibility review.
+
+### 3. Finish source compatibility guards
+
+Keep detection behind the existing compatibility helpers and explicit test
+override. Apply fallbacks before native modules load. Preserve these behaviors:
+
+- `child_process` instead of ConPTY;
+- encrypted file credentials instead of native keytar;
+- automatic updates disabled;
+- safe local restart with recursion prevention only in the supervisor child.
+
+Add tests for automatic detection, the override, unavailable OS APIs, and normal
+Windows versions.
+
+### 4. Build the frozen portable package
+
+The builder must:
+
+1. Build the normal CLI JavaScript bundle.
+2. Download pinned components and verify SHA-256 hashes.
+3. Exclude unused native modules from the bundle.
+4. Stage PortableGit/mintty, ripgrep, launchers, settings, checksums,
+   provenance, and third-party licenses.
+5. Place generated files in ignored `.artifacts/`, not in Git.
+
+### 5. Handle terminal limitations explicitly
+
+Verify that mintty actually started its child instead of trusting mintty's
+immediate exit status. Console shims may address dimensions, resize, raw/TTY
+behavior, and ANSI rendering, but they cannot recreate all mouse, modified-key,
+or console behavior. Document those limits rather than claiming console
+equivalence.
+
+### 6. Verify in layers
+
+- Static: package contents, syntax, imports, and hashes.
+- Host: unit tests, bundle startup, `--version`, and headless startup.
+- Target commands: Node, Git, ripgrep, CLI startup, authentication failures, and
+  a non-interactive model request.
+- Real interactive target: multiline input, modified keys, mouse scrolling,
+  resize, colours, restart, and clean exit.
+- Provider: a real unary and streaming request through the selected
+  authentication path.
+
+A modern Windows CI runner cannot prove Windows 7 compatibility. Real hardware
+or an equivalent legacy environment remains a release gate.
+
+### 7. Control updates and security
+
+Keep automatic updates disabled in compatibility mode. Rebuild and revalidate
+the whole package for updates. State that Windows 7 no longer receives security
+updates and that the runtime is a community build.
+
+## Node, sandbox, and security controls
+
+Gemini CLI itself is a TypeScript/Node application. Disabling sandboxing does
+**not** remove Node from startup: `scripts/win7/package/gemini.bat` still
+invokes `node.exe`. A Node-free CLI would require a separate native PowerShell
+or Go port, not a configuration change. The unfinished third-party agents are
+not a drop-in replacement.
+
+There are two independent sandbox controls:
+
+- **Full-process sandbox:** `tools.sandbox` in `settings.json`.
+- **Per-tool sandbox:** `security.toolSandboxing` in `settings.json`.
+
+Both default to `false`. The portable Windows 7 package now writes both as
+`false`; normal Windows behavior is unchanged. Disabling sandboxing does not
+disable the separate confirmation and policy systems. It also does not remove
+the Node-based CLI orchestration.
+
+For a beginner, the portable settings equivalent is:
+
+```json
+{
+  "tools": {
+    "sandbox": false
+  },
+  "security": {
+    "toolSandboxing": false
+  }
+}
+```
+
+`GEMINI_SANDBOX=false` is the environment-level disable override and takes
+precedence over the sandbox setting. To enable a mode deliberately, use
+`tools.sandbox: "windows-native"` for full-process Windows sandboxing or
+`security.toolSandboxing: true` for per-tool sandboxing. Do not treat bare
+`--sandbox` as a Windows-native enable switch: the existing loader auto-detects
+Docker/Podman for that form and can fail when neither is installed.
+
+The Windows sandbox manager is orchestrated by Node, but its isolation helper is
+a separate C# executable. The helper still needs compilation or a shipped binary
+and real Windows 7 validation. Keeping both modes off avoids that native helper
+dependency; it does not make the main CLI Node-free. The current Node reduction
+strategy remains a compatible pinned runtime plus exclusion of unused native
+modules. A native rewrite is a separate, explicitly approved project.
+
+## Google Search grounding and toggle
+
+The current code has a `google_web_search` utility. Its `web-search` model
+configuration sends a separate `googleSearch` request through the existing
+content generator and extracts grounding sources and citations. The main chat
+currently exposes function declarations; it does **not** automatically enable
+chat-level native grounding for every model.
+
+The new `tools.googleSearch` boolean setting defaults to `true` to preserve
+existing behavior. Setting it to `false` adds `google_web_search` to the core
+excluded-tool set, hides the tool, and removes `googleSearch` and
+`googleSearchRetrieval` declarations from resolved model configurations while
+preserving unrelated tools. A direct invocation of a stale search tool also
+returns without making a model request. Setting it back to `true` restores the
+tool and model declarations unless another exclusion still applies. This setting
+does not implement an Antigravity provider or automatic chat-level grounding.
+
+The reference agents show why provider behavior must be explicit:
+
+- Gemma uses a model-driven search tool and a separate Antigravity `web_search`
+  request type. Its non-native fallback is not a reason to silently claim Google
+  grounding.
+- Agy-open-astra has a search-only preflight because its private endpoint can
+  reject built-in Google Search mixed with local function declarations.
+- Both read account-advertised `webSearchModelIds`; a hard-coded model list is
+  not proof of account support.
+
+For the future native provider, native Google Search is high priority when the
+user enables it and the selected provider/model supports it. Use a search-only
+request where required, preserve grounding metadata and source URLs, and treat
+retrieved pages as untrusted evidence. When disabled, remove the search
+declaration and make no native search request. Never silently substitute an
+ungrounded answer or a different search backend while claiming native grounding.
+
+Relevant current files: `packages/core/src/tools/web-search.ts`,
+`packages/core/src/config/defaultModelConfigs.ts`, and
+`packages/core/src/core/client.ts`. Provider contract and mocked grounding tests
+remain required before any authorized live request.
+
+## Windows 7 shell routing: reviewed draft
+
+The draft proposes a single shell enum, a new dispatcher, and model-directed
+shell selection. It is a useful starting point, but it should **not** be applied
+verbatim.
+
+### Current code facts
+
+- `getShellConfiguration()` already prefers `pwsh.exe` on Windows and falls back
+  to `powershell.exe`; it does not default to bash on Windows.
+- Windows 7 compatibility currently disables PTY and uses `child_process`; it
+  does not select cmd.
+- `run_shell_command` already has command parsing, sandbox, confirmation,
+  background, and process-lifecycle logic. A dispatcher must preserve all of it.
+- Prompt composition is primarily in `packages/core/src/prompts/snippets*.ts`
+  and `promptProvider.ts`, not only in `packages/core/src/core/prompts.ts`.
+
+### Recommended design
+
+1. Keep the existing tool and default initially. Add server-controlled shell
+   profiles/configuration for `cmd`, `powershell`, `pwsh`, and `bash` only if
+   needed; do not expose an LLM-selectable enum initially.
+2. Prefer direct executable-plus-argument-array spawning for simple commands and
+   application launches. This avoids shell quoting and can be faster than adding
+   a shell.
+3. If model selection is required, make it confirmation-gated and evaluate the
+   effective command and shell in the policy engine. Never use shell selection
+   to bypass permissions.
+4. Prefer a structured Windows application-launch path for GUI programs. A
+   generic `run_cmd_command` is not a safe shortcut unless it uses the same
+   sandbox, confirmation, and command-policy checks as the existing shell tool.
+
+### Draft corrections
+
+- Do not use `-ExecutionPolicy Bypass`.
+- Do not globally inject `chcp 65001` or set `windowsVerbatimArguments: true`.
+  Test encoding and argument handling per child process instead.
+- Do not replace `close` with `exit` plus a global 250 ms timer. Keep `close`
+  for normal commands; use a dedicated detached launch path with ignored or
+  redirected stdio, and make finalization idempotent.
+- Use UTF-16LE `-EncodedCommand` only for complex PowerShell scripts when
+  needed; test native executable argument passing separately.
+- Probe pwsh availability and Windows 7 compatibility explicitly, with a tested
+  `powershell.exe` fallback.
+- Gate prompt guidance on `isWindows7CompatibilityEnabled()`. State preferences,
+  not rules that force the model to use every shell.
+
+### Shell implementation acceptance criteria
+
+Add resolver/profile tests, schema/parser/policy tests, Unicode and nested-quote
+tests, exit/abort tests, and real Windows 7 tests for every available shell.
+Benchmark startup latency on the target before changing the default shell.
+
+## Antigravity endpoint: current architecture
+
+Do not confuse three different paths:
+
+1. **Antigravity CLI (`agy`):** existing help, banner, IDE-installation, and
+   migration code. This is integration with a separate CLI, not a Gemini CLI
+   model provider.
+2. **Gemini-compatible gateway:** `packages/core/src/core/contentGenerator.ts`
+   already supports `AuthType.GATEWAY`. `GOOGLE_GEMINI_BASE_URL` selects a
+   custom `baseUrl` for the existing `GoogleGenAI` client.
+3. **Code Assist:** `packages/core/src/code_assist/server.ts` implements a
+   distinct authenticated protocol using `CODE_ASSIST_ENDPOINT`,
+   `CODE_ASSIST_API_VERSION`, method URLs, and SSE. Do not reuse it without
+   proof of protocol compatibility.
+
+Official Antigravity documentation describes `agy` settings such as
+`"modelProvider": "gemini"`, `GEMINI_API_KEY`, and optional
+`GOOGLE_GEMINI_BASE_URL`. That does not establish a native Antigravity provider
+contract for Gemini CLI. See:
+
+- [Antigravity Gemini API setup](https://antigravity.google/docs/gemini-api/)
+- [Antigravity authentication](https://antigravity.google/docs/install/)
+
+## Antigravity implementation decision
+
+Obtain the source repository/commit or protocol specification before writing
+provider code. It must identify:
+
+- base endpoint and API path/version;
+- authentication method and required scopes;
+- request and response schemas;
+- streaming format;
+- model identifiers and relevant generation parameters;
+- supported operations such as model listing and token counting.
+
+Never put API keys, OAuth tokens, or other credentials in chat, documentation,
+URLs, logs, or tests.
+
+### If the endpoint speaks the Gemini API
+
+Reuse the existing `GATEWAY` and `GoogleGenAI` path. Do not add another
+`AuthType` or a parallel Gemini client.
+
+1. Confirm the exact base URL, API version, authentication header, and model
+   IDs.
+2. Add focused tests for URL selection, API keys, unary/streaming responses,
+   model aliases, errors, and credential redaction.
+3. Document endpoint configuration and any Antigravity-specific model mapping.
+4. Run the request through both host tests and the Windows 7 portable package.
+
+### If the endpoint requires a native Antigravity protocol
+
+1. Add a deliberate authentication selection, provisionally
+   `AuthType.ANTIGRAVITY`, in `packages/core/src/core/contentGenerator.ts`
+   without changing existing precedence.
+2. Add a separate provider module under `packages/core/src/antigravity/`
+   implementing `ContentGenerator`.
+3. Implement unary and streaming generation, conversion, cancellation, and
+   supported auxiliary operations. Keep URL construction, headers, retries, and
+   SSE parsing explicit and testable.
+4. Add validated endpoint/model configuration and map Antigravity model IDs
+   without changing existing providers.
+5. Update CLI authentication/model UI and documentation as needed.
+6. Test environment selection, headers, URL validation, unary/SSE responses,
+   malformed responses, errors, cancellation, model mapping, and credential
+   redaction.
+7. Run mocked contract tests, an authorized real-endpoint smoke test, and the
+   Windows 7 package test.
+
+## Immediate next actions
+
+1. Identify the supplied Antigravity endpoint and choose **Gemini-compatible
+   gateway** or **native Antigravity provider** based on its actual protocol.
+2. If it is gateway-compatible, use the existing gateway path and add
+   tests/docs.
+3. If it is native, wait for the protocol details before changing authentication
+   or request code.
+4. Keep Windows 7 work independently testable: finish the
+   relaunch/memory-argument review, build the package, and obtain real Windows 7
+   interactive validation.
+
+## Appended source review: gemma and agy-open-astra (2026-12-29)
+
+### Sources inspected
+
+The following third-party source snapshots were inspected directly; they are not
+Google documentation and do not prove account access or Windows 7 support:
+
+- [`gemma` at `45cc617`](https://github.com/E-ui-cell/gemma/tree/45cc617325a141a14bf9bca6979838db6b4f560d),
+  a PowerShell coding agent with a dedicated Antigravity provider.
+- [`agy-open-astra` at `f6e08df`](https://github.com/E-ui-cell/agy-open-astra/tree/f6e08df1317be7979fc13fbab57f546d008a5b69),
+  an independent Go implementation of an Antigravity-compatible workflow.
+
+No live Antigravity requests were made during this review. The findings below
+are source-level implementation evidence, not a verified production contract.
+
+### Shared Antigravity protocol
+
+Both implementations use the **Code Assist-style internal RPC protocol**, rather
+than the public Gemini Developer API gateway:
+
+- Default Antigravity endpoint: `https://daily-cloudcode-pa.googleapis.com`.
+- RPC URLs have the form `/v1internal:<method>`. Streaming uses
+  `/v1internal:streamGenerateContent?alt=sse`.
+- `loadCodeAssist` supplies Antigravity metadata and returns
+  `cloudaicompanionProject`, which is required as the request `project`.
+- `fetchAvailableModels` retrieves the account's model catalog.
+- `generateContent` handles unary requests; `streamGenerateContent` handles SSE.
+- Requests use `Authorization: Bearer <access-token>` plus Antigravity identity
+  headers. The reviewed code uses `ideType=ANTIGRAVITY`,
+  `platform=PLATFORM_UNSPECIFIED`, and `pluginType=GEMINI` in metadata.
+
+Agy-open-astra allows the endpoint to be overridden through `CLOUD_CODE_URL`,
+`AGY_CLOUD_CODE_URL`, or `CODE_ASSIST_ENDPOINT`, in that order. Gemma's reviewed
+request paths hard-code the daily endpoint.
+
+The generation envelope used by both references is:
+
+```json
+{
+  "project": "<cloudaicompanionProject>",
+  "requestId": "agent-<random-id>",
+  "request": { "contents": [], "systemInstruction": {} },
+  "model": "<provider-model-id>",
+  "userAgent": "antigravity",
+  "requestType": "agent"
+}
+```
+
+Google Search uses a separate `requestType` of `web_search`; both references
+also read `webSearchModelIds` from the model catalog when selecting a search
+model.
+
+### OAuth and credential handling
+
+The reviewed implementations share this authentication shape:
+
+- Authorization endpoint: `https://accounts.google.com/o/oauth2/v2/auth`.
+- Token endpoint: `https://oauth2.googleapis.com/token`.
+- Callback: `https://antigravity.google/oauth-callback`.
+- OAuth uses PKCE with `S256`, a random `state`, `access_type=offline`, and
+  `prompt=consent`; the user pastes the authorization code or callback URL.
+- Requested scopes are `aicode`, `cloud-platform`, `userinfo.email`,
+  `userinfo.profile`, `cclog`, `experimentsandconfigs`, and `openid` under the
+  Google OAuth scope URLs used by the source.
+- The default token path is `~/.gemini/antigravity-cli/antigravity-oauth-token`.
+- The token JSON contains `auth_method`, access/refresh tokens, token type, and
+  expiry. Expired access tokens are refreshed with the refresh-token grant.
+- Agy-open-astra also supports `AGY_OAUTH_REFRESH_TOKEN` for unattended use and
+  caches the refreshed access token in memory without writing that environment
+  refresh token back to disk. Gemma can discover and rotate multiple token
+  files.
+
+Both sources contain an installed-app OAuth client ID/secret, obfuscated in the
+reviewed code, with `AGY_GOOGLE_CLIENT_ID` and `AGY_GOOGLE_CLIENT_SECRET`
+overrides. Those values are intentionally not reproduced here. They are a
+different authentication identity from this repository's existing Code Assist
+OAuth setup; a shared token path alone does not prove cross-client
+compatibility.
+
+**Do not copy the embedded client values or the plain JSON token-storage
+behavior into Gemini CLI.** Use an authorized Antigravity OAuth flow and retain
+this repository's encrypted credential-storage fallback. Avoid Gemma's broad
+discovery and rotation across arbitrary token files as a default security
+boundary.
+
+### Request, response, and streaming details
+
+- Both implementations force `systemInstruction.role` to `user` for Antigravity.
+- Gemma removes `safetySettings` from Antigravity requests. Agy-open-astra
+  retains them; its tests explicitly assert that behavior. Do not assume the two
+  implementations have identical payload sanitization.
+- Unary responses are wrapped as `{ "response": { "candidates": [...] } }`, with
+  optional provider error, trace, metadata, and usage fields.
+- SSE events can contain the same `response` wrapper or top-level `candidates`.
+  The parsers handle `[DONE]`, multi-line `data:` fields, final events at EOF,
+  usage metadata, finish reasons, thoughts, grounding, and fragmented tool
+  calls.
+- Agy-open-astra merges function-call fragments by provider call ID or part
+  index while preserving distinct calls. Its stream retry logic uses one request
+  ID per logical turn, up to four attempts, fresh connections, replay-text
+  suppression, and context cancellation. It deliberately does not apply a total
+  HTTP timeout to an active SSE response.
+- Gemma supports line, delta, and disabled streaming modes and rotates
+  credentials on selected authentication, quota, and capacity failures.
+
+### Model catalog and identifiers
+
+Both references treat the Antigravity catalog as dynamic rather than relying
+only on a fixed public model list:
+
+- Catalog collections may be named `models`, `modelInfos`, `availableModels`, or
+  `availableModelInfos`, and may be arrays or objects.
+- IDs are read from fields including `catalogId`, `modelId`, `id`, `slug`,
+  `model`, and `name`; a leading `models/` prefix is removed for requests.
+- Agy-open-astra preserves explicit model IDs at request construction, filters
+  obvious helper/internal entries, and canonicalizes selected known catalog
+  aliases. Its tests cover custom IDs, duplicate display names, and legacy-model
+  filtering.
+- Gemma's source default is `gemini-3.1-flash-lite`; Agy-open-astra's
+  Antigravity default is `gemini-3.8-flash-medium` (its separate Developer API
+  default is `gemini-3.8-flash`). These are hard-coded source defaults, **not
+  verified account availability**.
+- Gemma maps effort settings into `generationConfig.thinkingConfig`, using
+  `thinkingLevel` for Gemini 3 and `thinkingBudget` for Gemini 2.5.
+  Agy-open-astra reads provider-advertised reasoning effort metadata where
+  available.
+
+### What this means for Gemini CLI
+
+The existing Code Assist code is a useful transport reference, but it is not a
+drop-in Antigravity implementation:
+
+- This repository defaults to `https://cloudcode-pa.googleapis.com`, while both
+  third-party references use `daily-cloudcode-pa.googleapis.com`.
+- This repository's converter builds a Code Assist request with `user_prompt_id`
+  and optional credit fields. The Antigravity references instead use
+  `requestId`, `userAgent`, and `requestType` in the envelope.
+- The current Code Assist OAuth client, scopes, setup/onboarding flow, and
+  storage are different from the Antigravity flow above. The current server also
+  does not implement the third-party `fetchAvailableModels` catalog flow.
+- The existing `GATEWAY` path calls public Gemini API endpoints such as
+  `/v1beta/models/<model>:generateContent`; it does not call
+  `/v1internal:<method>`.
+
+Therefore, do **not** try to solve Antigravity support only by changing
+`CODE_ASSIST_ENDPOINT` or `GOOGLE_GEMINI_BASE_URL`. If the goal is Antigravity
+account models, use a separate native provider/authentication adapter with its
+own request envelope and model catalog. Reuse the existing HTTP, conversion, and
+SSE patterns where they match, but verify the wire contract with mocked tests
+before any authorized live request.
+
+Agy-open-astra has focused contract tests for the daily endpoint, consumer
+project loading, request envelopes, custom model IDs, SSE parsing, retries,
+grounding, and quota errors. The reviewed Gemma snapshot contains only a Windows
+agent evaluation document under `tests/`, not equivalent automated Antigravity
+provider tests. Treat Agy-open-astra's tests as implementation guidance, not as
+proof of current Google behavior.
+
+Neither reference establishes Windows 7 support. Gemma is aimed at Windows
+PowerShell 5.1, and Agy-open-astra has a Go 1.20 Windows module file but its own
+README says classic-console behavior has not been manually verified. Keep the
+real Windows 7 hardware gate in this document.
+
+### Reference papers
+
+See [`PAPERS.md`](PAPERS.md) for the commit-pinned source files and official
+documentation links.

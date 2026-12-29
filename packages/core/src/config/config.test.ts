@@ -67,6 +67,7 @@ import {
 import { RipgrepFallbackEvent } from '../telemetry/types.js';
 import { ToolRegistry } from '../tools/tool-registry.js';
 import { ACTIVATE_SKILL_TOOL_NAME } from '../tools/tool-names.js';
+import { WEB_SEARCH_TOOL_NAME } from '../tools/definitions/base-declarations.js';
 import type { SkillDefinition } from '../skills/skillLoader.js';
 import type { McpClientManager } from '../tools/mcp-client-manager.js';
 import { DEFAULT_MODEL_CONFIGS } from './defaultModelConfigs.js';
@@ -338,6 +339,36 @@ describe('Server Config (config.ts)', () => {
         maxAttempts: 20,
       });
       expect(config.getMaxAttempts()).toBe(DEFAULT_MAX_ATTEMPTS);
+    });
+  });
+
+  describe('Google Search configuration', () => {
+    it('should preserve Google Search by default', () => {
+      const config = new Config(baseParams);
+
+      expect(config.isGoogleSearchEnabled()).toBe(true);
+      expect(config.getExcludeTools()).not.toContain(WEB_SEARCH_TOOL_NAME);
+      expect(
+        config.modelConfigService.getResolvedConfig({ model: 'web-search' })
+          .generateContentConfig.tools,
+      ).toEqual([{ googleSearch: {} }]);
+    });
+
+    it('should exclude the tool and remove model-level Search when disabled', () => {
+      const config = new Config({
+        ...baseParams,
+        googleSearchEnabled: false,
+        excludeTools: ['ask_user'],
+      });
+
+      expect(config.isGoogleSearchEnabled()).toBe(false);
+      expect(config.getExcludeTools()).toEqual(
+        new Set(['ask_user', WEB_SEARCH_TOOL_NAME]),
+      );
+      expect(
+        config.modelConfigService.getResolvedConfig({ model: 'web-search' })
+          .generateContentConfig.tools,
+      ).toEqual([]);
     });
   });
 

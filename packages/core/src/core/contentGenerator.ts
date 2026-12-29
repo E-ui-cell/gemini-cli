@@ -33,6 +33,14 @@ import type { LlmRole } from '../telemetry/llmRole.js';
 import { ModelMappingContentGenerator } from './modelMappingContentGenerator.js';
 import { getBackendModelMappings } from '../config/models.js';
 
+function getOsRelease(): string {
+  try {
+    return typeof os.release === 'function' ? os.release() : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
 /**
  * Interface abstracting the core functionalities for generating content and counting tokens.
  */
@@ -273,7 +281,7 @@ export async function createContentGenerator(
         linux: 'Linux',
       };
       const osType = osTypeMap[process.platform] || process.platform;
-      const osVersion = os.release();
+      const osVersion = getOsRelease();
       const arch = process.arch;
 
       const vscodeVersion = process.env['TERM_PROGRAM_VERSION'] || 'unknown';

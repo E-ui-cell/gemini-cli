@@ -18,6 +18,7 @@ import {
 } from './keychainTypes.js';
 import { isRecord } from '../utils/markdownUtils.js';
 import { FileKeychain } from './fileKeychain.js';
+import { isWindows7CompatibilityEnabled } from '../utils/windows7.js';
 
 export const FORCE_FILE_STORAGE_ENV_VAR = 'GEMINI_FORCE_FILE_STORAGE';
 
@@ -109,9 +110,12 @@ export class KeychainService {
 
   // High-level orchestration of the loading and testing cycle.
   private async initializeKeychain(): Promise<Keychain | null> {
-    const forceFileStorage = process.env[FORCE_FILE_STORAGE_ENV_VAR] === 'true';
+    const forceFileStorage =
+      process.env[FORCE_FILE_STORAGE_ENV_VAR] === 'true' ||
+      isWindows7CompatibilityEnabled();
 
     // Try to get the native OS keychain unless file storage is requested.
+    // Native keytar prebuilds are not a safe dependency on Windows 7.
     let nativeKeychain: Keychain | null = null;
     if (!forceFileStorage) {
       if (this.isWsl()) {
