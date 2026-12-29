@@ -11,7 +11,11 @@ import os from 'node:os';
  * Windows 11 also reports as version 10.0, but with build numbers >= 22000.
  */
 export function isWindows10(): boolean {
-  if (os.platform() !== 'win32') {
+  try {
+    if (os.platform() !== 'win32') {
+      return false;
+    }
+  } catch {
     return false;
   }
   let release = '';
