@@ -10,6 +10,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -88,6 +89,58 @@ describe('Windows 7 package shims', () => {
       rmSync(temp, { recursive: true, force: true });
     }
   });
+
+  it.skipIf(process.platform === 'win32')(
+    'reports mintty success after the child starts with Unicode package paths',
+    () => {
+      const temp = mkdtempSync(path.join(tmpdir(), 'win7 launch λ '));
+      const packageRoot = path.join(temp, 'package with spaces');
+      const binDir = path.join(packageRoot, 'git', 'usr', 'bin');
+      const tempHome = path.join(temp, 'tmp λ');
+      mkdirSync(binDir, { recursive: true });
+      mkdirSync(tempHome);
+
+      for (const file of [
+        'win7-mintty-launch.cjs',
+        'win7-mintty-probe.cjs',
+        'win7-mintty-tty.cjs',
+      ]) {
+        writeFileSync(
+          path.join(packageRoot, file),
+          readFileSync(path.join(packageDir, file)),
+        );
+      }
+
+      const cliPath = path.join(temp, 'cli.js');
+      writeFileSync(cliPath, 'process.exit(0);\n');
+      const fakeMintty = path.join(binDir, 'mintty.exe');
+      writeFileSync(fakeMintty, '#!/bin/sh\nshift 2\nexec "$@"\n');
+      chmodSync(fakeMintty, 0o755);
+
+      try {
+        const result = spawnSync(
+          process.execPath,
+          [path.join(packageRoot, 'win7-mintty-launch.cjs'), cliPath],
+          {
+            encoding: 'utf8',
+            timeout: 15_000,
+            env: {
+              ...process.env,
+              TMPDIR: tempHome,
+              TMP: tempHome,
+              TEMP: tempHome,
+            },
+          },
+        );
+
+        expect(result.status, result.stderr).toBe(0);
+        expect(result.stderr).not.toContain('console fallback required');
+        expect(readdirSync(tempHome)).toEqual([]);
+      } finally {
+        rmSync(temp, { recursive: true, force: true });
+      }
+    },
+  );
 });
 
 describe('Windows 7 portable settings', () => {
