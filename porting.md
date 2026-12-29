@@ -70,7 +70,8 @@ Implemented source safeguards:
   derives its AES key from hostname/username and a hardcoded application value;
   it is not an OS keychain/DPAPI equivalent. Protect the profile and credential
   file, and do not assume the requested file mode creates Windows ACL isolation.
-- Skip automatic update checks and updates in compatibility mode.
+- Skip automatic update checks and update processes in compatibility mode, and
+  ignore update events and delayed update messages in that mode.
 - Preserve normal supervisor relaunch behavior without allowing recursive
   relaunch.
 - Review settings/environment precedence and existing shell defaults with
@@ -100,7 +101,9 @@ Not yet complete or proven:
   advisory/release impact discrepancy under F1/A3. The metadata and Git LFS OID
   are recorded, but the component archives were not independently re-hashed.
 - Test restricted and non-ASCII user accounts with the encrypted-file credential
-  fallback.
+  fallback on a real Windows target (B3). The host-only fallback test uses
+  non-ASCII strings in a temporary path; it does not validate Windows accounts
+  or profile ACLs.
 - Run the package builder end to end and produce a verified archive.
 - Validate `verify.ps1` with the intended PowerShell version; PowerShell 2.0
   compatibility and OS/TLS prerequisites remain unverified here.
@@ -373,9 +376,45 @@ or an equivalent legacy environment remains a release gate.
 
 ### 7. Control updates and security
 
-Keep automatic updates disabled in compatibility mode. Rebuild and revalidate
-the whole package for updates. State that Windows 7 no longer receives security
-updates and that the runtime is a community build.
+#### Automatic updates and reviewed rebuilds
+
+Keep automatic updates disabled in compatibility mode. `checkForUpdates()`
+returns before package/version lookup, `handleAutoUpdate()` returns before
+emitting update events or spawning an update process, and `setUpdateHandler()`
+also ignores update events and delayed messages while compatibility mode is
+active. The `enableAutoUpdateNotification` setting is checked before sandbox
+update notices.
+
+For an update, review source and dependency changes, rebuild the complete
+JavaScript bundle and portable package, verify pinned component hashes and
+provenance, and rerun host and real Windows 7 validation. Do not use
+`npm update`, a self-update command, or a newly downloaded runtime as an
+unreviewed security fix. A reviewed rebuild is required for changes; it does not
+itself supply security fixes or prove compatibility.
+
+#### Encrypted-file credentials are not DPAPI
+
+`KeychainService` skips native keytar when compatibility mode or
+`GEMINI_FORCE_FILE_STORAGE=true` is active and uses the existing `FileKeychain`
+at `.gemini/gemini-credentials.json` in the Gemini home directory. It encrypts
+the credential JSON with AES-256-GCM, a random 12-byte IV, and a 16-byte
+authentication tag.
+
+This is **not an OS keychain/DPAPI guarantee**. The AES key is derived with
+`scryptSync` from the hardcoded application value `gemini-cli-oauth` and a salt
+containing the hostname and username. Those public/predictable values and the
+hardcoded application value do not provide a secret-key boundary against an
+attacker who can read the profile and obtain the host/user values. The fallback
+does not itself apply DPAPI or OS-keychain ACL/prompt protections; inherited
+profile ACLs still matter. Requested directory mode `0700` and file mode `0600`
+are POSIX requests and do not create Windows ACL isolation. Protect the profile
+and credential file, and rotate credentials if exposure is suspected.
+
+The host fallback test covers selection, encrypted round-trip storage, listing,
+and deletion with non-ASCII service/account strings in a temporary directory.
+Restricted and non-ASCII Windows account behavior, profile ACLs, and real
+credential use remain **B3** target tests; they are not passed by that host
+test.
 
 ## Node, sandbox, and security controls
 

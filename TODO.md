@@ -233,6 +233,14 @@ unrelated track.
     target-test section below.
   - Acceptance: updates require a reviewed rebuild and credentials use the
     existing encrypted storage fallback with its limitations documented.
+  - Host result on 2026-12-29: update guards now suppress events and delayed
+    messages in compatibility mode, and notification settings are checked before
+    sandbox notices. `porting.md` separates the AES-256-GCM file fallback's
+    derived-key/file-mode limitations from OS keychain/DPAPI guarantees. Focused
+    update/keychain suites passed **5 files, 79 tests**, including a real
+    encrypted-file round trip with non-ASCII strings. Real restricted/non-ASCII
+    Windows account, profile ACL, and hardware tests remain deferred to **B3**;
+    B4 remains open.
 
 ### C. Resolve and implement Antigravity support — separate track
 

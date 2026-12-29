@@ -209,6 +209,14 @@ describe('handleAutoUpdate', () => {
     expect(mockSpawn).not.toHaveBeenCalled();
   });
 
+  it('should not emit update events if update prompts are disabled in sandbox mode', () => {
+    mockSettings.merged.general.enableAutoUpdateNotification = false;
+    handleAutoUpdate(mockUpdateInfo, mockSettings, '/root', true, mockSpawn);
+    expect(mockGetInstallationInfo).not.toHaveBeenCalled();
+    expect(updateEventEmitter.emit).not.toHaveBeenCalled();
+    expect(mockSpawn).not.toHaveBeenCalled();
+  });
+
   it('should emit "update-received" but not update if auto-updates are disabled', () => {
     mockSettings.merged.general.enableAutoUpdate = false;
     mockGetInstallationInfo.mockReturnValue({
@@ -843,6 +851,7 @@ describe('setUpdateHandler', () => {
   afterEach(() => {
     unregister();
     vi.useRealTimers();
+    vi.unstubAllEnvs();
     vi.clearAllMocks();
   });
 
@@ -947,5 +956,46 @@ describe('setUpdateHandler', () => {
       },
       expect.any(Number),
     );
+  });
+
+  it('should ignore update events in Windows 7 compatibility mode', () => {
+    vi.stubEnv('GEMINI_CLI_WIN7', '1');
+
+    updateEventEmitter.emit('update-received', {
+      update: {
+        latest: '2.0.0',
+        current: '1.0.0',
+        type: 'major',
+        name: '@google/gemini-cli',
+      },
+      message: 'Update available',
+    });
+    updateEventEmitter.emit('update-failed', { message: 'Failed' });
+    updateEventEmitter.emit('update-success', {});
+    updateEventEmitter.emit('update-info', { message: 'Info' });
+    vi.advanceTimersByTime(60000);
+
+    expect(setUpdateInfo).not.toHaveBeenCalled();
+    expect(addItem).not.toHaveBeenCalled();
+  });
+
+  it('should suppress a delayed update message if compatibility mode is enabled', () => {
+    const updateInfo: UpdateObject = {
+      update: {
+        latest: '2.0.0',
+        current: '1.0.0',
+        type: 'major',
+        name: '@google/gemini-cli',
+      },
+      message: 'Update available',
+    };
+
+    updateEventEmitter.emit('update-received', updateInfo);
+    vi.stubEnv('GEMINI_CLI_WIN7', '1');
+    vi.advanceTimersByTime(60000);
+
+    expect(setUpdateInfo).toHaveBeenCalledTimes(1);
+    expect(setUpdateInfo).toHaveBeenCalledWith(updateInfo);
+    expect(addItem).not.toHaveBeenCalled();
   });
 });
