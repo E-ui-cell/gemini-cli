@@ -25,8 +25,8 @@ on `main`. The Helium review is triage input, not verified ground truth.
 External CVE, upstream-issue, OS/KB, and platform claims require primary-source
 or target environment verification before implementation.
 
-The 2026-12-29 host-side review completed F6, F7, D1, and D2. See the completed
-section below; **Remaining jobs** contains the other 29 open items. Real Windows
+The 2026-12-29 review completed F6, F7, D1, D2, and D3. See the completed
+section below; **Remaining jobs** contains the other 28 open items. Real Windows
 7 validation, package/PowerShell/provenance gates, and the separate Antigravity
 and shell-routing tracks remain open.
 
@@ -69,6 +69,18 @@ Windows 7 compatibility or complete the separate track gates.
 
   - Keep `README.md`, `porting.md`, `PAPERS.md`, and this checklist accurate
     about what is implemented and what remains unverified.
+
+- [x] **P0 · D3. Publish the follow-up branch and review handoff**
+
+  - Commit all intended files on `arena/2a4dc640-gemini-cli` and push that
+    branch.
+  - PR #1 is already merged; open a new draft PR to `main` only for a new
+    follow-up review, with the test results and remaining validation gates.
+  - Give another agent the branch/PR URL and exact commit SHA; instruct it to
+    work from that branch rather than restarting from `main`.
+  - Handoff: draft PR #2 is https://github.com/E-ui-cell/gemini-cli/pull/2. The
+    exact head SHA is recorded in the PR handoff; another agent must use this
+    branch and preserve its change set rather than restarting from `main`.
 
 ## Present in the working tree — not a validation claim
 
@@ -363,15 +375,6 @@ benchmarks. It is not a gate for the initial Windows 7 MVP.
     compatible from host tests alone.
 
 ### D. Handoff and release gates
-
-- [ ] **P0 · D3. Publish the follow-up branch and review handoff**
-
-  - Commit all intended files on `arena/2a4dc640-gemini-cli` and push that
-    branch.
-  - PR #1 is already merged; open a new draft PR to `main` only for a new
-    follow-up review, with the test results and remaining validation gates.
-  - Give another agent the branch/PR URL and exact commit SHA; instruct it to
-    work from that branch rather than restarting from `main`.
 
 - [ ] **P0 · D4. Do not mark later changes ready for merge yet**
 
