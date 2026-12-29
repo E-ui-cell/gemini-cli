@@ -189,10 +189,19 @@ EOF
     NODE-LICENSE.txt \
     PI-WIN7-LICENSE.txt \
     node/node.exe \
+    git/cmd/git.exe \
     git/usr/bin/bash.exe \
     git/usr/bin/mintty.exe \
+    git/usr/bin/stty.exe \
     agent/bin/rg.exe \
-    gemini/bundle/vendor/ripgrep/rg-win32-x64.exe
+    gemini/bundle/vendor/ripgrep/rg-win32-x64.exe \
+    gemini.bat \
+    verify.ps1 \
+    win7-ansi16.cjs \
+    win7-mintty-launch.cjs \
+    win7-mintty-probe.cjs \
+    win7-mintty-tty.cjs \
+    win7-tty-width.cjs
 ) >"$PKG_DIR/CHECKSUMS.txt"
 
 if [[ "$MAKE_ZIP" == 1 ]]; then

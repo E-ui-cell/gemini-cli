@@ -7,6 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -20,7 +21,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -172,6 +173,91 @@ describe('Windows 7 package checker', () => {
       encoding: 'utf8',
     });
     expect(result.status, result.stderr).toBe(0);
+  });
+});
+
+describe('Windows 7 staged package checker', () => {
+  const checker = path.resolve(scriptDir, '../win7/check-package.mjs');
+  const roots: string[] = [];
+
+  afterEach(() => {
+    for (const root of roots.splice(0)) {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  function createStagedPackage(): string {
+    const root = mkdtempSync(path.join(tmpdir(), 'win7 staged λ '));
+    roots.push(root);
+    for (const entry of readdirSync(packageDir)) {
+      cpSync(path.join(packageDir, entry), path.join(root, entry), {
+        recursive: true,
+      });
+    }
+
+    const requiredFiles = [
+      'node/node.exe',
+      'git/cmd/git.exe',
+      'git/usr/bin/bash.exe',
+      'git/usr/bin/mintty.exe',
+      'git/usr/bin/stty.exe',
+      'agent/bin/rg.exe',
+      'agent/.gemini/settings.json',
+      'gemini/bundle/gemini.js',
+      'gemini/bundle/vendor/ripgrep/rg-win32-x64.exe',
+      'package.json',
+      'SOURCES.txt',
+    ];
+    for (const file of requiredFiles) {
+      const destination = path.join(root, ...file.split('/'));
+      mkdirSync(path.dirname(destination), { recursive: true });
+      writeFileSync(destination, file.endsWith('.json') ? '{}\n' : 'fixture\n');
+    }
+
+    const collectFiles = (directory: string): string[] =>
+      readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+        const absolute = path.join(directory, entry.name);
+        if (entry.isDirectory()) return collectFiles(absolute);
+        return [path.relative(root, absolute).split(path.sep).join('/')];
+      });
+    const lines = collectFiles(root)
+      .filter((file) => file !== 'CHECKSUMS.txt')
+      .sort()
+      .map((file) => {
+        const digest = createHash('sha256')
+          .update(readFileSync(path.join(root, ...file.split('/'))))
+          .digest('hex');
+        return `${digest}  ${file}`;
+      });
+    writeFileSync(path.join(root, 'CHECKSUMS.txt'), `${lines.join('\n')}\n`);
+    return root;
+  }
+
+  function runChecker(root: string) {
+    return spawnSync(process.execPath, [checker, root], {
+      encoding: 'utf8',
+    });
+  }
+
+  it('accepts a complete staged package with valid checksums', () => {
+    const result = runChecker(createStagedPackage());
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  it('rejects a staged file whose bytes no longer match the manifest', () => {
+    const root = createStagedPackage();
+    writeFileSync(path.join(root, 'node', 'node.exe'), 'tampered\n');
+    const result = runChecker(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('Checksum mismatch for node/node.exe');
+  });
+
+  it('rejects an unexpected native binary in the bundle', () => {
+    const root = createStagedPackage();
+    writeFileSync(path.join(root, 'gemini', 'bundle', 'unexpected.node'), 'x');
+    const result = runChecker(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('Unexpected native binary in bundle');
   });
 });
 
