@@ -874,6 +874,37 @@ describe('resolveExecutable', () => {
     expect(resolveExecutable('cmd')).toContain('cmd.exe');
   });
 
+  it('should honor explicit extensions without adding shell wrappers', () => {
+    const binDir = path.resolve('/tools');
+    const nativePath = path.join(binDir, 'rg.exe');
+    vi.stubEnv('PATH', binDir);
+    mockPlatform.mockReturnValue('win32');
+    mockAccessSync.mockImplementation((p: string) => {
+      if (p === nativePath) return undefined;
+      throw new Error('ENOENT');
+    });
+
+    expect(resolveExecutable('rg.exe', [''])).toBe(nativePath);
+    expect(mockAccessSync).toHaveBeenCalledTimes(1);
+    expect(mockAccessSync).toHaveBeenCalledWith(nativePath, 1);
+  });
+
+  it('should not select a script wrapper during an explicit native lookup', () => {
+    const binDir = path.resolve('/tools');
+    const nativePath = path.join(binDir, 'rg.exe');
+    const scriptPath = path.join(binDir, 'rg.cmd');
+    vi.stubEnv('PATH', binDir);
+    mockPlatform.mockReturnValue('win32');
+    mockAccessSync.mockImplementation((p: string) => {
+      if (p === scriptPath) return undefined;
+      throw new Error('ENOENT');
+    });
+
+    expect(resolveExecutable('rg.exe', [''])).toBeUndefined();
+    expect(mockAccessSync).toHaveBeenCalledTimes(1);
+    expect(mockAccessSync).toHaveBeenCalledWith(nativePath, 1);
+  });
+
   it('should return undefined if not found in PATH', () => {
     vi.stubEnv('PATH', path.resolve('/bin'));
     mockPlatform.mockReturnValue('linux');

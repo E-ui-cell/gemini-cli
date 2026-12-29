@@ -47,7 +47,9 @@ not start, gemini.bat falls back to the console.
 Compatibility behavior
 ----------------------
 - Uses child_process for shell commands instead of node-pty/ConPTY.
-- Uses encrypted file credential storage instead of native keytar.
+- Uses encrypted file credential storage instead of native keytar. This is not
+  an OS keychain/DPAPI substitute; protect the profile and credential file and
+  do not assume the requested file mode creates Windows ACL isolation.
 - Disables full-process and per-tool sandboxing by default. Edit
   agent/.gemini/settings.json to opt in after Windows 7 validation. This does
   not remove Node from the CLI.

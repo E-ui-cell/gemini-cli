@@ -58,6 +58,15 @@ rendering, mintty input, mouse behavior, resize, and console rendering.
   scrolling behavior require real Windows 7 validation.
 - Native `.node` modules are intentionally excluded from the portable bundle.
 
+### Credential fallback boundary
+
+The encrypted file fallback is not an OS keychain or DPAPI substitute. Its AES
+key is derived from the hostname, username, and a hardcoded application value,
+so it does not provide the same protection against someone who can read the
+credentials file. Do not assume the requested file mode creates Windows ACL
+isolation. Use an isolated account and protect the profile and credential file;
+restricted and non-ASCII account behavior still requires target testing.
+
 The Node runtime is a community build. Its license and third-party notices are
 included as `NODE-LICENSE.txt` in the package. PortableGit and ripgrep retain
 their own licenses. The terminal compatibility approach is adapted from

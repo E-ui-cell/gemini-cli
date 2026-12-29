@@ -66,10 +66,15 @@ Implemented source safeguards:
 - Detect Windows NT 6.1 directly or through `GEMINI_CLI_WIN7=1`, with guarded OS
   release lookups.
 - Avoid native PTY/ConPTY and use `child_process` for shell execution.
-- Avoid native keytar and use encrypted file credential storage.
+- Avoid native keytar and use encrypted file credential storage. The fallback
+  derives its AES key from hostname/username and a hardcoded application value;
+  it is not an OS keychain/DPAPI equivalent. Protect the profile and credential
+  file, and do not assume the requested file mode creates Windows ACL isolation.
 - Skip automatic update checks and updates in compatibility mode.
 - Preserve normal supervisor relaunch behavior without allowing recursive
   relaunch.
+- Review settings/environment precedence and existing shell defaults with
+  focused tests; no optional shell routing was added.
 - Provide portable-package launchers, terminal shims, verification, provenance,
   and license files under `scripts/win7/`.
 
@@ -86,8 +91,10 @@ Relevant entry points:
 
 Not yet complete or proven:
 
-- Review the remaining restart/memory-argument path, especially
-  `getNodeMemoryArgs()` and preservation of `process.execArgv`.
+- Validate restart/memory arguments on normal Windows versions and real Windows
+  7; host relaunch tests pass, but target validation remains pending.
+- Test restricted and non-ASCII user accounts with the encrypted-file credential
+  fallback.
 - Run the package builder end to end and produce a verified archive.
 - Validate `verify.ps1` with the intended PowerShell version; PowerShell 2.0
   compatibility and OS/TLS prerequisites remain unverified here.
@@ -97,12 +104,11 @@ Not yet complete or proven:
   package contents. Wine results, if available, do not replace Windows 7 target
   tests; the pinned builder does not prove a binary works on Windows 7.
 
-Focused host unit tests, static package checks, type checks, bundling, and
-version smoke tests have passed during development. A full core config suite
-attempt also timed out in initialization tests; the focused new tests pass, but
-that broader suite remains a validation limitation. These checks do **not**
-establish Windows 7 compatibility. `__COMPAT_LAYER=WIN7RTM` is not a valid
-substitute for target testing.
+Focused host unit tests, settings/environment and shell/credential checks,
+static package checks, type checks, bundling, and version smoke tests have
+passed during development. The full core config suite also passed: 14 files and
+511 tests. These checks do **not** establish Windows 7 compatibility.
+`__COMPAT_LAYER=WIN7RTM` is not a valid substitute for target testing.
 
 ## How the Pi Windows 7 port works
 

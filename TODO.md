@@ -19,11 +19,15 @@ parallel; P2 jobs should not delay a necessary safety or validation fix. Track
 separation below prevents a P0 item in one track from silently gating another.
 
 **Status:** GitHub reports PR #1 as **merged** in merge commit `fe10d3b`
-(`ceccb8a` is the PR head). Later commits, including the documentation archive
-and this review triage, are on `arena/2a4dc640-gemini-cli` and are not on
-`main`. The Helium review is triage input, not verified ground truth. External
-CVE, upstream-issue, OS/KB, and platform claims require primary-source or target
-environment verification before implementation.
+(`ceccb8a` is the PR head). Later changes, including documentation/archive
+updates and this review triage, are on `arena/2a4dc640-gemini-cli` and are not
+on `main`. The Helium review is triage input, not verified ground truth.
+External CVE, upstream-issue, OS/KB, and platform claims require primary-source
+or target environment verification before implementation.
+
+The 2026-12-29 host-side review completed F6, F7, D1, and D2. Real Windows 7
+validation, package/PowerShell/provenance gates, and the separate Antigravity
+and shell-routing tracks remain open.
 
 ## Present in the working tree — not a validation claim
 
@@ -94,7 +98,7 @@ unrelated track.
   - Acceptance: PE/hash/package audits and target results are recorded before
     claiming a verified portable package.
 
-- [ ] **P1 · F6. Review settings, environment, credentials, and shell defaults**
+- [x] **P1 · F6. Review settings, environment, credentials, and shell defaults**
 
   - Check settings robustness and environment precedence, the encrypted-file
     credential threat model, and existing shell routing. Preserve confirmation,
@@ -103,7 +107,7 @@ unrelated track.
   - Acceptance: focused tests and documentation record the results; optional
     shell routing remains a separate track.
 
-- [ ] **P2 · F7. Apply documentation corrections and refresh the archive**
+- [x] **P2 · F7. Apply documentation corrections and refresh the archive**
 
   - Correct status and unsupported compatibility claims, keep external review
     claims labeled pending, and regenerate the documentation-only ZIP after the
@@ -316,16 +320,15 @@ benchmarks. It is not a gate for the initial Windows 7 MVP.
 
 ### D. Handoff and release gates
 
-- [ ] **P1 · D1. Run final host checks**
+- [x] **P1 · D1. Run final host checks**
 
   - Focused toggle/model/search tests, CLI config tests, package tests, ESLint,
     core/CLI type checks, schema/docs checks, bundle/version smoke, package
     source checks, and `git diff --check` pass.
-  - A full core config suite attempt timed out in initialization tests. Rerun
-    the relevant complete suites after the remaining edits before closing this
-    gate.
+  - The full core config suite was rerun after the remaining edits: 14 files and
+    511 tests passed.
 
-- [ ] **P2 · D2. Update the documentation status**
+- [x] **P2 · D2. Update the documentation status**
 
   - Keep `README.md`, `porting.md`, `PAPERS.md`, and this checklist accurate
     about what is implemented and what remains unverified.

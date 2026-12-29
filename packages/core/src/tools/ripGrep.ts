@@ -75,8 +75,12 @@ export async function resolveRipgrepPath(): Promise<string | null> {
       }
     }
 
-    // 3. Fallback: check system PATH
-    const systemRg = resolveExecutable('rg');
+    // 3. Fallback: check system PATH. On Windows, resolve only the native
+    // executable; do not select a rg.cmd/rg.bat wrapper through a shell.
+    const systemRg =
+      platform === 'win32'
+        ? resolveExecutable('rg.exe', [''])
+        : resolveExecutable('rg');
     if (systemRg) {
       // Security: Validate the system executable to prevent Search Path Interruption.
       const realPath = resolveToRealPath(systemRg);

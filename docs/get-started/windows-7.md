@@ -11,8 +11,9 @@ The patch adds safeguards for Windows NT 6.1:
 
 - shell commands use `child_process` instead of node-pty/ConPTY (ConPTY requires
   Windows 10 1809);
-- native keytar loading is skipped in favor of encrypted file credential
-  storage;
+- native keytar loading is skipped in favor of encrypted file credential storage
+  (not an OS keychain/DPAPI equivalent; protect the profile and credential
+  file);
 - full-process and per-tool sandboxing are disabled in the portable settings by
   default; this does not remove Node from the CLI;
 - automatic self-updates are disabled so a newer release cannot silently raise
