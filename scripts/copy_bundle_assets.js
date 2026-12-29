@@ -17,10 +17,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { copyFileSync, existsSync, mkdirSync, cpSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { glob } from 'glob';
+import { copyTree } from './copy-tree.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
@@ -70,7 +71,7 @@ console.log(
 const docsSrc = join(root, 'docs');
 const docsDest = join(bundleDir, 'docs');
 if (existsSync(docsSrc)) {
-  cpSync(docsSrc, docsDest, { recursive: true, dereference: true });
+  await copyTree(docsSrc, docsDest);
   console.log('Copied docs to bundle/docs/');
 }
 
@@ -78,10 +79,7 @@ if (existsSync(docsSrc)) {
 const builtinSkillsSrc = join(root, 'packages/core/src/skills/builtin');
 const builtinSkillsDest = join(bundleDir, 'builtin');
 if (existsSync(builtinSkillsSrc)) {
-  cpSync(builtinSkillsSrc, builtinSkillsDest, {
-    recursive: true,
-    dereference: true,
-  });
+  await copyTree(builtinSkillsSrc, builtinSkillsDest);
   console.log('Copied built-in skills to bundle/builtin/');
 }
 
@@ -95,7 +93,7 @@ if (!existsSync(bundleMcpSrc)) {
   );
   process.exit(1);
 }
-cpSync(bundleMcpSrc, bundleMcpDest, { recursive: true, dereference: true });
+await copyTree(bundleMcpSrc, bundleMcpDest);
 console.log('Copied bundled chrome-devtools-mcp to bundle/bundled/');
 
 // 6. Copy Extension Examples
@@ -107,9 +105,7 @@ const extensionExamplesDest = join(bundleDir, 'examples');
 const EXCLUDED_EXAMPLE_DIRS = ['node_modules', 'dist'];
 
 if (existsSync(extensionExamplesSrc)) {
-  cpSync(extensionExamplesSrc, extensionExamplesDest, {
-    recursive: true,
-    dereference: true,
+  await copyTree(extensionExamplesSrc, extensionExamplesDest, {
     filter: (src) => !EXCLUDED_EXAMPLE_DIRS.some((dir) => src.includes(dir)),
   });
   console.log('Copied extension examples to bundle/examples/');

@@ -18,8 +18,9 @@
 // limitations under the License.
 
 import { execSync } from 'node:child_process';
-import { writeFileSync, existsSync, cpSync, rmSync } from 'node:fs';
+import { writeFileSync, existsSync, rmSync } from 'node:fs';
 import { join, basename } from 'node:path';
+import { copyTree } from './copy-tree.js';
 
 if (!process.cwd().includes('packages')) {
   console.error('must be invoked from a package directory');
@@ -51,7 +52,7 @@ if (packageName === 'core') {
     if (existsSync(docsTarget)) {
       rmSync(docsTarget, { recursive: true, force: true });
     }
-    cpSync(docsSource, docsTarget, { recursive: true, dereference: true });
+    await copyTree(docsSource, docsTarget);
     console.log('Copied documentation to dist/docs');
   }
 }
