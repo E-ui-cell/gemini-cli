@@ -239,6 +239,17 @@ independent archive verification remains A3/F5.
   script arguments; the existing child guard prevents recursive relaunch.
   `gemini.test.tsx` also passed **49 tests with 1 skipped** when run with
   `GEMINI_CLI_TRUST_WORKSPACE=true`.
+- A1 host review on 2026-12-29 passed **3 files, 88 tests, 1 skipped** for
+  process/relaunch/memory tests with `GEMINI_CLI_TRUST_WORKSPACE=true`; the full
+  script suite passed **20 files, 245 tests**. `scripts/start.js` now invokes
+  helper and child processes with `process.execPath` and direct argument arrays,
+  and `node scripts/start.js --version` returned the expected version. These
+  checks do not cover a real Windows restart or normal-Windows regression.
+- F3/F4 host review: package shim/launcher tests passed **2 files, 18 tests**;
+  CLI terminal capability, mouse, and theme tests passed **4 files, 81 tests**.
+  The verifier and documentation still explicitly mark PowerShell 2.0 support as
+  unverified. No Windows 7 console/mintty target, PowerShell runtime, or target
+  TLS diagnostics were available.
 - Earlier Windows 7 package tests: **10 passed**, including network-free
   missing-download, hash-mismatch, and valid-cache checks of the builder's hash
   function.
@@ -277,15 +288,15 @@ independent archive verification remains A3/F5.
   `.dylib` files. This is a host inventory, not a staged-package or target
   compatibility result.
 
-These are host tests and static inspections only. F2 and A1 remain open because
-staged-package execution and normal-Windows regression validation are not
-complete. No portable package was built or staged in this pass, and no Windows 7
-binary or target behavior was executed or validated. The bundle still contains
-third-party clipboard/PowerShell code, including an existing
-`-ExecutionPolicy Bypass` argument and references to clipboard fallback
-executables that are not present in the bundle. That path was not introduced or
-changed here and remains an A2/F5 review item; dynamic native module loaders and
-embedded assets also require staged-package review.
+These are host tests and static inspections only. F2, F3, F4, and A1 remain open
+because staged-package execution, target console/PowerShell/TLS validation, and
+normal-Windows regression checks are not complete. No portable package was built
+or staged in this pass, and no Windows 7 binary or target behavior was executed
+or validated. The bundle still contains third-party clipboard/PowerShell code,
+including an existing `-ExecutionPolicy Bypass` argument and references to
+clipboard fallback executables that are not present in the bundle. That path was
+not introduced or changed here and remains an A2/F5 review item; dynamic native
+module loaders and embedded assets also require staged-package review.
 
 ## Windows 7 implementation plan
 

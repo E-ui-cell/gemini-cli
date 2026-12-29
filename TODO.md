@@ -150,6 +150,11 @@ unrelated track.
     settings are not proof of Ink/console compatibility.
   - Acceptance: target results and limitations are recorded; real Windows 7
     interactive validation remains a release gate.
+  - Host review on 2026-12-29: package shim/launcher tests passed **2 files, 18
+    tests**; CLI terminal capability, mouse, and theme tests passed **4 files,
+    81 tests**. They cover ANSI conversion, size parsing, protocol cleanup, and
+    theme behavior only. No conhost/mintty target result is available; F3
+    remains open.
 
 - [ ] **P1 · F4. Verify PowerShell, OS prerequisites, and TLS**
 
@@ -158,6 +163,10 @@ unrelated track.
     SP1 updates and Git/TLS configuration rather than assuming them.
   - Acceptance: script results, OS diagnostics, and TLS prerequisites are
     recorded; unsupported compatibility claims are removed.
+  - Static review on 2026-12-29 found the existing verifier and documentation
+    explicitly leave PowerShell 2.0 support unverified. This sandbox has no
+    PowerShell/`pwsh`, Windows 7 target, or target TLS diagnostics, so F4
+    remains open; no script execution or compatibility claim is inferred.
 
 - [ ] **P1 · F5. Audit PE files, Wine results, and package contents**
 
@@ -190,10 +199,12 @@ unrelated track.
     globally without an explicit restart-behavior decision.
   - Acceptance: restart tests prove no recursive relaunch, no lost Node
     arguments, and no regression on normal Windows versions.
-  - Host result: 5 files, 97 passed; Windows-mode argument preservation and the
-    child recursion guard are covered. Normal-Windows regression and real
-    Windows restart validation remain open under A1/B3; see `porting.md` for the
-    exact scope.
+  - Host result on 2026-12-29: process/relaunch/memory tests passed **3 files,
+    88 tests, 1 skipped**, and the full script suite passed **20 files, 245
+    tests**. `scripts/start.js` now uses `process.execPath` with direct helper
+    and child invocation instead of literal `node`; the launcher version smoke
+    test passed. Normal-Windows regression and real Windows restart validation
+    remain open under A1/B3; see `porting.md` for the exact scope.
 
 - [ ] **P1 · A2. Complete the native-dependency audit**
 

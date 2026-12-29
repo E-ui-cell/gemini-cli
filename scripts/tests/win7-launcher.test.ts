@@ -12,13 +12,13 @@ import {
   WINDOWS_7_COMPATIBILITY_ENV_VAR,
 } from '../win7-compatibility.js';
 
-const { execSyncMock, spawnMock } = vi.hoisted(() => ({
-  execSyncMock: vi.fn(),
+const { execFileSyncMock, spawnMock } = vi.hoisted(() => ({
+  execFileSyncMock: vi.fn(),
   spawnMock: vi.fn(),
 }));
 
 vi.mock('node:child_process', () => ({
-  execSync: execSyncMock,
+  execFileSync: execFileSyncMock,
   spawn: spawnMock,
 }));
 
@@ -35,7 +35,7 @@ describe('Windows 7 development launcher compatibility', () => {
     vi.stubEnv(WINDOWS_7_COMPATIBILITY_ENV_VAR, '');
     vi.stubEnv('GEMINI_PTY_INFO', '');
     vi.stubEnv('GEMINI_FORCE_FILE_STORAGE', '');
-    execSyncMock.mockReset();
+    execFileSyncMock.mockReset();
     spawnMock.mockReset();
   });
 
@@ -71,7 +71,7 @@ describe('Windows 7 development launcher compatibility', () => {
   it('initializes the environment before every launcher subprocess', async () => {
     vi.stubEnv(WINDOWS_7_COMPATIBILITY_ENV_VAR, '1');
     const observations: ReturnType<typeof compatibilityEnvironment>[] = [];
-    execSyncMock.mockImplementation(() => {
+    execFileSyncMock.mockImplementation(() => {
       observations.push(compatibilityEnvironment());
       return '';
     });
@@ -90,8 +90,20 @@ describe('Windows 7 development launcher compatibility', () => {
         storage: 'true',
       });
     }
+    expect(execFileSyncMock).toHaveBeenNthCalledWith(
+      1,
+      process.execPath,
+      ['./scripts/check-build-status.js'],
+      expect.objectContaining({ stdio: 'inherit' }),
+    );
+    expect(execFileSyncMock).toHaveBeenNthCalledWith(
+      2,
+      process.execPath,
+      ['scripts/sandbox_command.js'],
+      expect.objectContaining({ cwd: expect.any(String) }),
+    );
     expect(spawnMock).toHaveBeenCalledWith(
-      expect.anything(),
+      process.execPath,
       expect.anything(),
       expect.objectContaining({
         env: expect.objectContaining({
