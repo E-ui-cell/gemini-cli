@@ -260,10 +260,14 @@ independent archive verification remains A3/F5.
   tree-sitter WASM payloads are embedded in JavaScript chunks. Static PE
   inspection covered the tracked ripgrep executable and the two clipboardy
   fallback executables; hashes and imports are recorded in the ignored local
-  report `.artifacts/reference/pe-audit.json`. The clipboardy files are
-  dependency fallbacks, not files in the current host bundle. Their imports and
-  the ripgrep imports still require target review; no API compatibility or
-  provenance conclusion is inferred from the report.
+  report `.artifacts/reference/pe-audit.json`. An independent `objdump`/SHA-256
+  cross-check on 2026-12-29 verified all three entries (130, 128, and 105
+  imports). The clipboardy files are dependency fallbacks, not files in the
+  current host bundle. Their imports and the ripgrep imports still require
+  target review; no API compatibility or provenance conclusion is inferred from
+  the report. The bundle also contains third-party PowerShell code, including
+  `systeminformation`’s `Unrestricted` path; that path remains an F4/A2 review
+  item rather than an approved compatibility or security disposition.
 
 ### Additional source hardening on 2026-12-29
 

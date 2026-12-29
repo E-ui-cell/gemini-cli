@@ -175,12 +175,13 @@ unrelated track.
     as a substitute for Windows 7 target testing.
   - Acceptance: PE/hash/package audits and target results are recorded before
     claiming a verified portable package.
-  - Host audit: static PE inspection covers the tracked ripgrep executable and
-    two clipboardy fallback executables; hashes and imports are in the ignored
-    local `.artifacts/reference/pe-audit.json`. The clipboardy files are
-    dependency fallbacks and are not in the current host bundle. No staged
-    package or target result is available; the third-party clipboard/PowerShell
-    path remains under review.
+  - Host audit on 2026-12-29: static PE inspection covers the tracked ripgrep
+    executable and two clipboardy fallback executables; hashes and imports are
+    in the ignored local `.artifacts/reference/pe-audit.json`. An independent
+    `objdump`/SHA-256 cross-check passed for all three entries (130, 128, and
+    105 imports). The clipboardy files are dependency fallbacks and are not in
+    the current host bundle. No staged package or target result is available;
+    the third-party clipboard/PowerShell path remains under review.
 
 - [ ] **P0 · F8. Keep track gates separate**
 
