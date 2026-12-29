@@ -252,7 +252,15 @@ independent archive verification remains A3/F5.
   TLS diagnostics were available.
 - Earlier Windows 7 package tests: **10 passed**, including network-free
   missing-download, hash-mismatch, and valid-cache checks of the builder's hash
-  function.
+  function. The current package suite passes **15 tests**. A raw ripgrep asset
+  download attempt on 2026-12-29 failed after redirect to a release-assets host
+  outside the sandbox's allowed egress; the partial file was removed. This is
+  not independent archive-byte verification.
+- A2 host audit: focused PTY, keychain, and compatibility tests passed **4
+  files, 68 tests**. The current host bundle has **424 files**, zero symlinks,
+  and no standalone `.exe`, `.dll`, `.node`, `.wasm`, `.so`, or `.dylib` files.
+  Dynamic native loaders, embedded assets, and third-party clipboard/PowerShell
+  paths still require staged-package review.
 - Earlier broader config suites: core **14 files, 511 passed**; CLI **40 files,
   1217 passed, 1 skipped** with `GEMINI_CLI_TRUST_WORKSPACE=true`.
 - Earlier host bundle inventory: **424 files, 52,001,723 bytes**, with no

@@ -125,8 +125,10 @@ unrelated track.
     Node release/advisory sources, the ripgrep checksum asset, and
     `GHSA-3479-wg9c-498m` were checked on 2026-12-29. Node, Git, and ripgrep
     pins match publisher metadata; official and community Node Windows x64
-    archive hashes differ. Independent archive re-hashing and the
-    CVE-2026-143936 source discrepancy remain open; F1 is not closed.
+    archive hashes differ. A raw ripgrep asset download was blocked by sandbox
+    egress after its release-asset redirect; no archive bytes were retained.
+    Independent archive re-hashing and the CVE-2026-143936 source discrepancy
+    remain open; F1 is not closed.
 
 - [ ] **P0 · F2. Verify ripgrep discovery, trust, and package paths**
 
@@ -213,13 +215,16 @@ unrelated track.
     external executables, split chunks, WASM/assets, and license files.
   - Acceptance: unused native modules are excluded; every shipped executable has
     a recorded compatibility review and provenance.
-  - Host audit: the current bundle has 424 files, zero symlinks, and no
-    standalone native executable/library/WASM files. Dynamic loaders, embedded
-    WASM payloads, and the third-party clipboard/PowerShell path still require
-    staged-package review. The development launcher now initializes
-    compatibility before its core-dependent subprocesses. License provenance
-    also has a Pi license trailing-newline/hash mismatch; see `porting.md`, and
-    keep the exact source revision under A2/F5 review.
+  - Host audit on 2026-12-29: the current bundle has 424 files, zero symlinks,
+    and no standalone native executable/library/WASM files. Focused PTY,
+    keychain, and compatibility tests passed **4 files, 68 tests**, including
+    guards against loading native PTY/keychain modules in compatibility mode.
+    Dynamic loaders, embedded WASM payloads, and the third-party
+    clipboard/PowerShell path still require staged-package review. The
+    development launcher now initializes compatibility before its core-dependent
+    subprocesses. License provenance also has a Pi license trailing-newline/hash
+    mismatch; see `porting.md`, and keep the exact source revision under A2/F5
+    review.
 
 - [ ] **P1 · A3. Verify pinned downloads and runtime advisories**
 
@@ -227,9 +232,10 @@ unrelated track.
     staged paths against primary sources.
   - Acceptance: the builder fails closed on a missing or mismatched hash and
     does not silently substitute a newer incompatible tool.
-  - Host result: 10 package tests pass, including missing-download,
-    hash-mismatch, and valid-cache checks. Independent archive downloads and
-    staged-path verification remain open.
+  - Host result on 2026-12-29: the Windows 7 package suite passed **15 tests**,
+    including missing-download, hash-mismatch, and valid-cache checks. A raw
+    ripgrep asset download was blocked by sandbox egress after its redirect;
+    independent archive downloads and staged-path verification remain open.
 
 - [ ] **P1 · A4. Validate native-dependency reduction on Windows 7**
 
