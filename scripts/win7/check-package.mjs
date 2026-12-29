@@ -101,11 +101,14 @@ function verifyBundleNativeFiles(root) {
   function walk(directory) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const absolute = path.join(directory, entry.name);
+      const relative = path.relative(bundleRoot, absolute);
+      if (entry.isSymbolicLink()) {
+        throw new Error(`Symbolic link in bundle: ${relative}`);
+      }
       if (entry.isDirectory()) {
         walk(absolute);
         continue;
       }
-      const relative = path.relative(bundleRoot, absolute);
       if (
         nativeExtensions.has(path.extname(entry.name).toLowerCase()) &&
         relative !== allowedRipgrep

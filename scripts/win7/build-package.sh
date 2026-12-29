@@ -86,6 +86,10 @@ if [[ ! -f "$ROOT/bundle/gemini.js" ]]; then
   echo "Missing $ROOT/bundle/gemini.js; run npm run bundle or use --skip-build correctly" >&2
   exit 1
 fi
+if find "$ROOT/bundle" -type l -print -quit | grep -q .; then
+  echo "Refusing to ship a bundle containing symbolic links" >&2
+  exit 1
+fi
 
 rm -rf "$PKG_DIR"
 mkdir -p "$PKG_DIR/node" "$PKG_DIR/git" "$PKG_DIR/agent/bin" "$PKG_DIR/agent/.gemini" "$PKG_DIR/gemini"

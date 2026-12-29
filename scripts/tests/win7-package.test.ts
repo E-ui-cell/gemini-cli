@@ -14,6 +14,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -259,6 +260,20 @@ describe('Windows 7 staged package checker', () => {
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('Unexpected native binary in bundle');
   });
+
+  it.skipIf(process.platform === 'win32')(
+    'rejects a bundle symlink instead of shipping a host path',
+    () => {
+      const root = createStagedPackage();
+      const bundle = path.join(root, 'gemini', 'bundle');
+      const target = path.join(bundle, 'target.txt');
+      writeFileSync(target, 'target\n');
+      symlinkSync(target, path.join(bundle, 'linked.txt'));
+      const result = runChecker(root);
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('Symbolic link in bundle');
+    },
+  );
 });
 
 describe('Windows 7 pinned download checks', () => {
