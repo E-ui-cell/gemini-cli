@@ -33,7 +33,7 @@ Gemini Code Assist workflows on Google Cloud. Learn more in the
 documentation links.
 
 **Download:**
-[documentation-only review ZIP](https://github.com/E-ui-cell/gemini-cli/blob/arena/2a4dc640-gemini-cli/project-papers.zip)
+[documentation-only review ZIP](https://github.com/E-ui-cell/gemini-cli/blob/arena/2a4dc640-gemini-cli/project-papers.zip?raw=true)
 (`project-papers.zip` on this branch). It contains handoff papers and related
 documentation only, not the full source repository.
 
