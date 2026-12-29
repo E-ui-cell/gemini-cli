@@ -57,6 +57,8 @@ Compatibility behavior
   runtime requirements. Rebuild the package to update it.
 - Loads console shims for terminal dimensions and 16-colour ANSI output.
 - The mintty shim supplies TTY size/raw-mode behavior to native Windows Node.
+- The mintty startup probe uses a private temporary directory and is removed
+  after the handshake; a failed probe selects the console fallback.
 
 Optional switches:
   GEMINI_CLI_WIN7_CONSOLE=1       Force the old console path

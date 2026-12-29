@@ -21,6 +21,13 @@ import { spawn, execSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { applyWindows7Compatibility } from './win7-compatibility.js';
+
+// The development launcher starts subprocesses before packages/cli/index.ts.
+// Initialize the environment here as well, before sandbox_command.js can load
+// the core package. The CLI entry point repeats this initialization for normal
+// npm/source launches.
+applyWindows7Compatibility();
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');

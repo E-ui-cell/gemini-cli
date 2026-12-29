@@ -80,6 +80,9 @@ Implemented source safeguards:
 
 Relevant entry points:
 
+- `packages/cli/index.ts`
+- `scripts/start.js`
+- `scripts/win7-compatibility.js`
 - `packages/core/src/utils/windows7.ts`
 - `packages/cli/src/utils/windows7.ts`
 - `packages/core/src/utils/getPty.ts`
@@ -201,26 +204,52 @@ archive contains the fixes; independent archive verification remains A3/F5.
 
 ### Host verification recorded on 2026-12-29
 
-- Focused core tests: **7 files, 530 passed, 2 skipped**. They cover bundled
-  native `rg.exe` selection, trusted system paths with spaces/non-ASCII
+- Earlier focused core tests: **7 files, 530 passed, 2 skipped**. They cover
+  bundled native `rg.exe` selection, trusted system paths with spaces/non-ASCII
   characters, direct argument spawning, and `GrepTool` fallback registration
   when ripgrep is unavailable or rejected.
-- Focused CLI restart/update tests: **5 files, 97 passed**. The standard
+- Earlier focused CLI restart/update tests: **5 files, 97 passed**. The standard
   Windows-mode case preserves `process.execArgv`, existing `NODE_OPTIONS`, and
   script arguments; the existing child guard prevents recursive relaunch.
   `gemini.test.tsx` also passed **49 tests with 1 skipped** when run with
   `GEMINI_CLI_TRUST_WORKSPACE=true`.
-- Windows 7 package tests: **10 passed**, including network-free
+- Earlier Windows 7 package tests: **10 passed**, including network-free
   missing-download, hash-mismatch, and valid-cache checks of the builder's hash
   function.
-- Broader config suites: core **14 files, 511 passed**; CLI **40 files, 1217
-  passed, 1 skipped** with `GEMINI_CLI_TRUST_WORKSPACE=true`.
-- Existing host bundle inventory: **424 files, 52,001,723 bytes**, with no
+- Earlier broader config suites: core **14 files, 511 passed**; CLI **40 files,
+  1217 passed, 1 skipped** with `GEMINI_CLI_TRUST_WORKSPACE=true`.
+- Earlier host bundle inventory: **424 files, 52,001,723 bytes**, with no
   standalone `.node`, `.exe`, `.dll`, `.wasm`, `.so`, or `.dylib` files. The
   tree-sitter WASM payloads are embedded in JavaScript chunks. Static PE
   inspection covered the tracked ripgrep executable and the two clipboardy
-  fallback executables; hashes and imports are recorded in
-  `.artifacts/reference/pe-audit.json`.
+  fallback executables; hashes and imports are recorded in the ignored local
+  report `.artifacts/reference/pe-audit.json`. The clipboardy files are
+  dependency fallbacks, not files in the current host bundle. Their imports and
+  the ripgrep imports still require target review; no API compatibility or
+  provenance conclusion is inferred from the report.
+
+### Additional source hardening on 2026-12-29
+
+- Guarded Windows platform/release lookups and added regression coverage for
+  unavailable OS APIs and the explicit compatibility override.
+- Applied the compatibility environment in both the CLI entry point and the
+  development launcher before either path loads core-dependent subprocesses.
+- Isolated the mintty startup probe in a private temporary directory and added a
+  host handshake test with spaces and non-ASCII characters in package paths.
+- Expanded the staged-package checksum manifest, added checksum/path/native-file
+  and symlink checks, and made bundle asset copying materialize symlinks instead
+  of retaining build-host links. The builder now refuses bundle symlinks.
+- Latest focused host run after the launcher fix: core **6 files, 236 passed**;
+  CLI **3 files, 41 passed** with `GEMINI_CLI_TRUST_WORKSPACE=true`; script and
+  package tests **3 files, 19 passed**. Targeted ESLint and syntax checks passed
+  for the launcher and package checker.
+- Full workspace build and production bundle passed. Normal and explicit Windows
+  7 compatibility-environment `bundle/gemini.js --version` smoke tests both
+  returned `0.76.0-nightly.20261215.ga637190d5`.
+- Current host bundle inventory: **424 files, 52,002,113 bytes**, with **zero
+  symlinks** and no standalone `.node`, `.exe`, `.dll`, `.wasm`, `.so`, or
+  `.dylib` files. This is a host inventory, not a staged-package or target
+  compatibility result.
 
 These are host tests and static inspections only. F2 and A1 remain open because
 staged-package execution and normal-Windows regression validation are not

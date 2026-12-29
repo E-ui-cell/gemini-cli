@@ -90,6 +90,9 @@ Windows 7 compatibility or complete the separate track gates.
   disabled automatic updates in compatibility mode.
 - Portable-package scaffolding, launchers, terminal shims, provenance, and
   licenses under `scripts/win7/`.
+- Guarded Windows OS lookups, a private mintty startup probe, self-contained
+  bundle asset copying, staged checksum/native-file/symlink checks, and
+  compatibility initialization in both CLI and development launchers.
 - Initial Windows 7 documentation and the agent handoff in `porting.md`.
 - Source-level review of third-party Antigravity implementations in `gemma` and
   `agy-open-astra`.
@@ -158,8 +161,11 @@ unrelated track.
   - Acceptance: PE/hash/package audits and target results are recorded before
     claiming a verified portable package.
   - Host audit: static PE inspection covers the tracked ripgrep executable and
-    two clipboardy fallback executables. No staged package or target result is
-    available; the third-party clipboard/PowerShell path remains under review.
+    two clipboardy fallback executables; hashes and imports are in the ignored
+    local `.artifacts/reference/pe-audit.json`. The clipboardy files are
+    dependency fallbacks and are not in the current host bundle. No staged
+    package or target result is available; the third-party clipboard/PowerShell
+    path remains under review.
 
 - [ ] **P0 · F8. Keep track gates separate**
 
@@ -189,9 +195,11 @@ unrelated track.
     external executables, split chunks, WASM/assets, and license files.
   - Acceptance: unused native modules are excluded; every shipped executable has
     a recorded compatibility review and provenance.
-  - Host audit: the existing bundle has 424 files and no standalone native
-    executable/library files. Dynamic loaders, embedded WASM payloads, and the
-    third-party clipboard/PowerShell path still require staged-package review.
+  - Host audit: the current bundle has 424 files, zero symlinks, and no
+    standalone native executable/library/WASM files. Dynamic loaders, embedded
+    WASM payloads, and the third-party clipboard/PowerShell path still require
+    staged-package review. The development launcher now initializes
+    compatibility before its core-dependent subprocesses.
 
 - [ ] **P1 · A3. Verify pinned downloads and runtime advisories**
 

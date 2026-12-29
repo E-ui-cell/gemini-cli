@@ -31,6 +31,19 @@ Use `--skip-build` with an existing `bundle/` directory, or `--skip-zip` for an
 unpacked directory only. Generated packages and downloaded archives are ignored
 by Git.
 
+The builder refuses to stage a bundle containing symbolic links. The bundle
+asset copier materializes source links so the package does not retain absolute
+paths from the build checkout. `CHECKSUMS.txt` covers the runtime, Git, ripgrep,
+launcher, verifier, license, and compatibility-shim files. After staging, run:
+
+```bash
+node scripts/win7/check-package.mjs .artifacts/gemini-cli-win7-x64
+```
+
+The checker validates the manifest and required files, rejects path traversal,
+unexpected native bundle binaries, and bundle symlinks. These are static host
+checks; they do not replace PE import review or execution on Windows 7.
+
 ## Target-machine checks
 
 Run the verifier with the intended PowerShell version and the target's approved

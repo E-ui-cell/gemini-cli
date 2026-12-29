@@ -23,8 +23,9 @@ For a portable installation, use the package builder in
 [`scripts/win7`](../../scripts/win7/README.md). It includes a community Windows
 7 Node runtime, PortableGit/mintty, a mintty launcher, and console compatibility
 shims. The builder is designed to hash-check pinned components; Git and ripgrep
-hash verification remains pending. Generated packages are not committed to the
-repository.
+hash verification remains pending. The builder rejects bundle symlinks, and the
+staged-package checker validates `CHECKSUMS.txt` and rejects unexpected native
+bundle files. Generated packages are not committed to the repository.
 
 ```bash
 ./scripts/win7/build-package.sh
