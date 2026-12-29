@@ -142,33 +142,9 @@ unrelated track.
     selects the tracked Linux x64 binary; that binary reports ripgrep 13.0.0
     (rev `af6b6c543b`). Bundled native selection, trusted paths with
     spaces/non-ASCII characters, direct spawning, and `GrepTool` fallback are
-    covered. Staged-package and target execution remain F5/B1/B3, so F2 is not
-    closed; see `porting.md` for path and provenance results.
-
-- [ ] **P1 · F3. Test Windows 7 ANSI, console, and Ink behavior**
-
-  - Test `conhost` and mintty ANSI handling, keyboard/mouse input, resize, and
-    background/theme behavior on the target. Shims and compatibility-layer
-    settings are not proof of Ink/console compatibility.
-  - Acceptance: target results and limitations are recorded; real Windows 7
-    interactive validation remains a release gate.
-  - Host review on 2026-12-29: package shim/launcher tests passed **2 files, 18
-    tests**; CLI terminal capability, mouse, and theme tests passed **4 files,
-    81 tests**. They cover ANSI conversion, size parsing, protocol cleanup, and
-    theme behavior only. No conhost/mintty target result is available; F3
-    remains open.
-
-- [ ] **P1 · F4. Verify PowerShell, OS prerequisites, and TLS**
-
-  - Run `verify.ps1` in the intended PowerShell version and establish whether
-    PowerShell 2.0 support is actually required and achievable. Check Windows 7
-    SP1 updates and Git/TLS configuration rather than assuming them.
-  - Acceptance: script results, OS diagnostics, and TLS prerequisites are
-    recorded; unsupported compatibility claims are removed.
-  - Static review on 2026-12-29 found the existing verifier and documentation
-    explicitly leave PowerShell 2.0 support unverified. This sandbox has no
-    PowerShell/`pwsh`, Windows 7 target, or target TLS diagnostics, so F4
-    remains open; no script execution or compatibility claim is inferred.
+    covered. Staged-package execution remains F5/B1; real target execution is
+    deferred in the target-test section below, so F2 is not closed; see
+    `porting.md` for path and provenance results.
 
 - [ ] **P1 · F5. Audit PE files, Wine results, and package contents**
 
@@ -176,7 +152,8 @@ unrelated track.
     chunks, WASM/assets, and licenses. Treat Wine results as supplementary, not
     as a substitute for Windows 7 target testing.
   - Acceptance: PE/hash/package audits and target results are recorded before
-    claiming a verified portable package.
+    claiming a verified portable package. Target results are deferred to **B3**
+    in the target-test section below.
   - Host audit on 2026-12-29: static PE inspection covers the tracked ripgrep
     executable and two clipboardy fallback executables; hashes and imports are
     in the ignored local `.artifacts/reference/pe-audit.json`. An independent
@@ -206,8 +183,9 @@ unrelated track.
     88 tests, 1 skipped**, and the full script suite passed **20 files, 245
     tests**. `scripts/start.js` now uses `process.execPath` with direct helper
     and child invocation instead of literal `node`; the launcher version smoke
-    test passed. Normal-Windows regression and real Windows restart validation
-    remain open under A1/B3; see `porting.md` for the exact scope.
+    test passed. Normal-Windows regression remains under A1; real Windows
+    restart validation is in the deferred target-test section (B3); see
+    `porting.md` for the exact scope.
 
 - [ ] **P1 · A2. Complete the native-dependency audit**
 
@@ -237,16 +215,6 @@ unrelated track.
     ripgrep asset download was blocked by sandbox egress after its redirect;
     independent archive downloads and staged-path verification remain open.
 
-- [ ] **P1 · A4. Validate native-dependency reduction on Windows 7**
-
-  - Keep the portable package's full-process and per-tool sandbox modes off by
-    default; document how to enable them only after target validation.
-  - Audit the C# sandbox helper and remaining native modules even while the
-    portable defaults keep sandbox modes off. Do not claim that disabling
-    sandbox removes Node from the CLI.
-  - Acceptance: real Windows 7 startup and shell tests pass with the portable
-    defaults, and any Node-free rewrite is treated as a separate approved port.
-
 ### B. Build and validate the portable package
 
 - [ ] **P1 · B1. Run the package builder end to end**
@@ -256,30 +224,13 @@ unrelated track.
   - Acceptance: required files, licenses, launchers, checksums, and provenance
     are present; generated files remain under ignored `.artifacts/`.
 
-- [ ] **P1 · B2. Validate `verify.ps1` with the intended PowerShell**
-
-  - The current environment has no PowerShell/`pwsh` runtime. Complete F4 rather
-    than assuming PowerShell 2.0 compatibility; include its OS/TLS diagnostics.
-  - Acceptance: the script parses and runs successfully in the intended
-    PowerShell version, including its exit-code and file assertions.
-
-- [ ] **P0 · B3. Test on real Windows 7 SP1 x64 hardware**
-
-  - Test startup, authentication, a real model request, shell/Git/ripgrep,
-    credential storage, local restart, and clean exit.
-  - Test interactive typing, multiline input, modified keys, mouse scrolling,
-    resize, colours, mintty/console behavior, and paths containing spaces or
-    non-ASCII characters. Verify `conhost` output rather than assuming ANSI
-    rendering works.
-  - Acceptance: all target-machine checks pass, or limitations are documented
-    and explicitly accepted. Modern Windows CI and compatibility-layer settings
-    are not sufficient evidence.
-
 - [ ] **P1 · B4. Recheck update and security behavior**
 
   - Confirm automatic updates stay disabled before any update event is emitted.
   - Document the encrypted-file credential threat model separately from OS
-    keychain/DPAPI guarantees; test restricted and non-ASCII user accounts.
+    keychain/DPAPI guarantees; test restricted and non-ASCII user accounts. Any
+    account testing that requires a Windows target is deferred to **B3** in the
+    target-test section below.
   - Acceptance: updates require a reviewed rebuild and credentials use the
     existing encrypted storage fallback with its limitations documented.
 
@@ -352,7 +303,9 @@ are stable labels: execute C6/C7 before the C5 integration gate.
 
   - With explicit authorization, test a real endpoint and then the Windows 7
     package. Include native grounding on and off when that provider is
-    implemented.
+    implemented. The Windows 7 package portion depends on **B3** in the deferred
+    target-test section; the Antigravity contract and authorization gates remain
+    separate.
   - Acceptance: results and any account/endpoint limitations are recorded
     without logging secrets; disabled search makes no native search request.
 
@@ -399,6 +352,75 @@ benchmarks. It is not a gate for the initial Windows 7 MVP.
   - Acceptance: guidance states safe preferences and never encourages shell
     switching to evade policy.
 
+### D. Handoff and release gates
+
+- [ ] **P0 · D4. Do not mark later changes ready for merge yet**
+
+  - Final review of later changes requires the applicable host checks plus real
+    Windows 7 validation and, if implemented, authorized Antigravity integration
+    testing. This does not undo the already-merged PR #1.
+
+### Deferred real Windows 7 target tests
+
+These items remain open and are intentionally deferred until a real Windows 7
+SP1 x64 target environment is available. Host-side coding and syntax checks can
+continue independently. Moving these entries does not close or waive them. The
+optional E6 item remains part of the separate shell-routing track.
+
+- [ ] **P1 · F3. Test Windows 7 ANSI, console, and Ink behavior**
+
+  - Test `conhost` and mintty ANSI handling, keyboard/mouse input, resize, and
+    background/theme behavior on the target. Shims and compatibility-layer
+    settings are not proof of Ink/console compatibility.
+  - Acceptance: target results and limitations are recorded; real Windows 7
+    interactive validation remains a release gate.
+  - Host review on 2026-12-29: package shim/launcher tests passed **2 files, 18
+    tests**; CLI terminal capability, mouse, and theme tests passed **4 files,
+    81 tests**. They cover ANSI conversion, size parsing, protocol cleanup, and
+    theme behavior only. No conhost/mintty target result is available; F3
+    remains open.
+
+- [ ] **P1 · F4. Verify PowerShell, OS prerequisites, and TLS**
+
+  - Run `verify.ps1` in the intended PowerShell version and establish whether
+    PowerShell 2.0 support is actually required and achievable. Check Windows 7
+    SP1 updates and Git/TLS configuration rather than assuming them.
+  - Acceptance: script results, OS diagnostics, and TLS prerequisites are
+    recorded; unsupported compatibility claims are removed.
+  - Static review on 2026-12-29 found the existing verifier and documentation
+    explicitly leave PowerShell 2.0 support unverified. This sandbox has no
+    PowerShell/`pwsh`, Windows 7 target, or target TLS diagnostics, so F4
+    remains open; no script execution or compatibility claim is inferred.
+
+- [ ] **P1 · A4. Validate native-dependency reduction on Windows 7**
+
+  - Keep the portable package's full-process and per-tool sandbox modes off by
+    default; document how to enable them only after target validation.
+  - Audit the C# sandbox helper and remaining native modules even while the
+    portable defaults keep sandbox modes off. Do not claim that disabling
+    sandbox removes Node from the CLI.
+  - Acceptance: real Windows 7 startup and shell tests pass with the portable
+    defaults, and any Node-free rewrite is treated as a separate approved port.
+
+- [ ] **P1 · B2. Validate `verify.ps1` with the intended PowerShell**
+
+  - The current environment has no PowerShell/`pwsh` runtime. Complete F4 rather
+    than assuming PowerShell 2.0 compatibility; include its OS/TLS diagnostics.
+  - Acceptance: the script parses and runs successfully in the intended
+    PowerShell version, including its exit-code and file assertions.
+
+- [ ] **P0 · B3. Test on real Windows 7 SP1 x64 hardware**
+
+  - Test startup, authentication, a real model request, shell/Git/ripgrep,
+    credential storage, local restart, and clean exit.
+  - Test interactive typing, multiline input, modified keys, mouse scrolling,
+    resize, colours, mintty/console behavior, and paths containing spaces or
+    non-ASCII characters. Verify `conhost` output rather than assuming ANSI
+    rendering works.
+  - Acceptance: all target-machine checks pass, or limitations are documented
+    and explicitly accepted. Modern Windows CI and compatibility-layer settings
+    are not sufficient evidence.
+
 - [ ] **P0 · E6. Validate every available shell on Windows 7, if this track is
       approved**
 
@@ -407,14 +429,6 @@ benchmarks. It is not a gate for the initial Windows 7 MVP.
   - Benchmark startup latency before choosing a new default.
   - Acceptance: target-machine results are recorded; no shell is claimed
     compatible from host tests alone.
-
-### D. Handoff and release gates
-
-- [ ] **P0 · D4. Do not mark later changes ready for merge yet**
-
-  - Final review of later changes requires the applicable host checks plus real
-    Windows 7 validation and, if implemented, authorized Antigravity integration
-    testing. This does not undo the already-merged PR #1.
 
 ## Agent handoff rules
 
