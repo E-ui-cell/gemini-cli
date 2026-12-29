@@ -1,4 +1,4 @@
-# Windows PowerShell 2.0-compatible package verification.
+# Package verification; validate the intended PowerShell version on the target.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 

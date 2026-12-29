@@ -32,11 +32,17 @@ Gemini Code Assist workflows on Google Cloud. Learn more in the
 **Reference papers:** [`PAPERS.md`](PAPERS.md) contains the curated source and
 documentation links.
 
-This branch is an experimental work in progress. It adds a portable Windows 7
-SP1 x64 path using a pinned community Node.js runtime, mintty, a non-PTY shell
-fallback, encrypted file credentials, and disabled automatic updates. It is not
-an officially supported release and has not been validated interactively on real
-Windows 7 hardware.
+**Download:**
+[documentation-only review ZIP](https://github.com/E-ui-cell/gemini-cli/blob/arena/2a4dc640-gemini-cli/project-papers.zip)
+(`project-papers.zip` on this branch). It contains handoff papers and related
+documentation only, not the full source repository.
+
+GitHub reports PR #1 as **merged** at `ceccb8a`. Its experimental Windows 7 SP1
+x64 path uses a pinned community Node.js runtime, mintty, a non-PTY shell
+fallback, encrypted file credentials, and disabled automatic updates. Later
+documentation and archive commits are on this branch and are not assumed to be
+on `main`. The Windows 7 path is not an officially supported release and has not
+been validated interactively on real Windows 7 hardware.
 
 ### Document map
 
@@ -46,8 +52,9 @@ Windows 7 hardware.
   P1 implementation and validation jobs, and P2 follow-up documentation.
 - [`PAPERS.md`](PAPERS.md) — reference papers and commit-pinned source links.
 
-A native Antigravity provider is not implemented; first determine whether the
-supplied endpoint can use the existing Gemini-compatible gateway.
+A native Antigravity provider is not implemented. Keep any gateway, proxy, or
+native-provider decision separate from the Windows 7 track until the endpoint
+contract is confirmed.
 
 ## 📦 Installation
 

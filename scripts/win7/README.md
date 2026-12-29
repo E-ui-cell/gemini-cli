@@ -27,13 +27,16 @@ by Git.
 
 ## Target-machine checks
 
+Run the verifier with the intended PowerShell version and the target's approved
+execution policy. PowerShell 2.0 compatibility has not been verified:
+
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\verify.ps1
+powershell -File .\verify.ps1
 ```
 
 Then run `gemini.bat` interactively. The verification script checks files and
 non-interactive startup; only a real Windows 7 machine can validate the TUI,
-mintty input, mouse behavior, and console rendering.
+Ink/ANSI rendering, mintty input, mouse behavior, resize, and console rendering.
 
 ## Compatibility boundaries
 
@@ -44,8 +47,8 @@ mintty input, mouse behavior, and console rendering.
   from the CLI.
 - No automatic self-update: rebuild the frozen package for updates.
 - mintty is the default interactive terminal; the old console is a fallback.
-- The old console remains limited to 16 colours and lacks modern mouse and
-  modified-key input.
+- The old console is a limited fallback; ANSI colour, mouse, modified-key, and
+  scrolling behavior require real Windows 7 validation.
 - Native `.node` modules are intentionally excluded from the portable bundle.
 
 The Node runtime is a community build. Its license and third-party notices are

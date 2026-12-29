@@ -38,9 +38,11 @@ set GEMINI_CLI_WIN7_CONSOLE=1
 gemini.bat
 ```
 
-The old console has limited colour and input support. Real Windows 7 hardware is
-required to validate the interactive TUI; file and command-line checks alone do
-not prove compatibility.
+The old console is a limited fallback; ANSI colour, mouse, modified-key, and
+scrolling behavior require target validation. Run `verify.ps1` with the intended
+PowerShell version and approved execution policy; PowerShell 2.0 compatibility
+has not been verified. Real Windows 7 hardware is required to validate the
+interactive TUI; file and command-line checks alone do not prove compatibility.
 
 The Node runtime is a community build from `DeftKing/nodejs-win7`, not an
 official Node.js release. Its license and third-party notices are included in

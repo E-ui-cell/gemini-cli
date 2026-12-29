@@ -32,7 +32,31 @@ the detailed P0/P1/P2 checklist and acceptance criteria.
 
 **Status:** the Windows 7 work is a source patch plus package scaffolding, not
 an officially supported or hardware-validated release. No native Antigravity
-provider has been implemented.
+provider has been implemented. PR #1 was merged; later review and plan updates
+remain on this branch until they are separately merged.
+
+## Helium review triage
+
+The Helium audit is useful review input, not official documentation or verified
+ground truth. Its `D-01`–`D-08` and `U-01`–`U-09` themes remain triage items;
+external CVE, upstream-issue, Windows KB, and platform claims must be checked
+against primary sources or target tests before they become requirements. GitHub
+reports PR #1 as merged at `ceccb8a`; the follow-up ZIP/plan commits are not
+automatically on `main`. See `TODO.md` F1–F8 for the detailed dispositions.
+
+Use three separate execution tracks:
+
+1. **Windows 7 MVP:** verify runtime and artifact provenance, ripgrep discovery
+   and trust checks, settings/environment precedence, credential threat model,
+   console/PowerShell behavior, PE imports and hashes, package contents, and
+   finally real Windows 7 behavior. Wine results are supplementary only.
+2. **Shell routing (optional):** benchmark the existing shells before changing
+   the default. Do not add an LLM-selectable shell enum or bypass confirmation,
+   parsing, sandbox, or target validation. Do not include pwsh in the Windows 7
+   scope until target support is proven.
+3. **Antigravity (separate):** confirm the endpoint contract and choose a
+   gateway, loopback adapter, or native provider outside the Windows 7 MVP. No
+   provider or proxy implementation is authorized by this documentation update.
 
 ## Current Windows 7 state
 
@@ -64,11 +88,13 @@ Not yet complete or proven:
 - Review the remaining restart/memory-argument path, especially
   `getNodeMemoryArgs()` and preservation of `process.execArgv`.
 - Run the package builder end to end and produce a verified archive.
-- Validate `verify.ps1` with PowerShell; only static checks are available here.
+- Validate `verify.ps1` with the intended PowerShell version; PowerShell 2.0
+  compatibility and OS/TLS prerequisites remain unverified here.
 - Test interactive restart, keyboard, mouse, resize, authentication, shell, Git,
   ripgrep, credentials, and model streaming on real Windows 7 hardware.
-- Verify Git and ripgrep download hashes; the pinned builder does not prove a
-  binary works on Windows 7.
+- Verify Git and ripgrep download hashes, and audit staged PE imports and
+  package contents. Wine results, if available, do not replace Windows 7 target
+  tests; the pinned builder does not prove a binary works on Windows 7.
 
 Focused host unit tests, static package checks, type checks, bundling, and
 version smoke tests have passed during development. A full core config suite
@@ -220,10 +246,13 @@ The new `tools.googleSearch` boolean setting defaults to `true` to preserve
 existing behavior. Setting it to `false` adds `google_web_search` to the core
 excluded-tool set, hides the tool, and removes `googleSearch` and
 `googleSearchRetrieval` declarations from resolved model configurations while
-preserving unrelated tools. A direct invocation of a stale search tool also
-returns without making a model request. Setting it back to `true` restores the
-tool and model declarations unless another exclusion still applies. This setting
-does not implement an Antigravity provider or automatic chat-level grounding.
+preserving unrelated tools. The separate `web_fetch`/`urlContext` path is not
+disabled. Filtering applies to resolved default and custom model configuration;
+it is not a native-provider capability gate. A direct invocation of a stale
+search tool also returns without making a model request. Setting it back to
+`true` restores the tool and model declarations unless another exclusion still
+applies. This setting does not implement an Antigravity provider or automatic
+chat-level grounding.
 
 The reference agents show why provider behavior must be explicit:
 
@@ -247,11 +276,11 @@ Relevant current files: `packages/core/src/tools/web-search.ts`,
 `packages/core/src/core/client.ts`. Provider contract and mocked grounding tests
 remain required before any authorized live request.
 
-## Windows 7 shell routing: reviewed draft
+## Windows 7 shell routing: optional separate track
 
 The draft proposes a single shell enum, a new dispatcher, and model-directed
-shell selection. It is a useful starting point, but it should **not** be applied
-verbatim.
+shell selection. It is not part of the initial Windows 7 MVP and should **not**
+be applied verbatim. Benchmark the existing shells before changing the default.
 
 ### Current code facts
 
@@ -338,6 +367,12 @@ provider code. It must identify:
 Never put API keys, OAuth tokens, or other credentials in chat, documentation,
 URLs, logs, or tests.
 
+A separate loopback adapter is another option to evaluate if isolation is more
+important than a core provider change. It is **not an approved decision or an
+implementation**. Any adapter must preserve endpoint validation, authentication,
+streaming, search-only behavior, and credential redaction, and must be reviewed
+separately from the Windows 7 MVP.
+
 ### If the endpoint speaks the Gemini API
 
 Reuse the existing `GATEWAY` and `GoogleGenAI` path. Do not add another
@@ -371,15 +406,18 @@ Reuse the existing `GATEWAY` and `GoogleGenAI` path. Do not add another
 
 ## Immediate next actions
 
-1. Identify the supplied Antigravity endpoint and choose **Gemini-compatible
-   gateway** or **native Antigravity provider** based on its actual protocol.
-2. If it is gateway-compatible, use the existing gateway path and add
-   tests/docs.
-3. If it is native, wait for the protocol details before changing authentication
-   or request code.
-4. Keep Windows 7 work independently testable: finish the
-   relaunch/memory-argument review, build the package, and obtain real Windows 7
-   interactive validation.
+1. Verify the review’s external claims against primary sources before changing
+   runtime pins or security behavior.
+2. Finish the Windows 7 MVP verification track: ripgrep discovery/trust, console
+   and PowerShell behavior, PE imports/hashes, package contents, and real
+   Windows 7 interactive validation.
+3. Keep shell routing optional and benchmark the existing shells before changing
+   the default.
+4. For Antigravity, identify the supplied endpoint and choose **gateway,
+   loopback adapter, or native provider** separately from the Windows 7 work.
+   Wait for the protocol details before changing authentication or request code.
+5. Regenerate the review ZIP after the papers are updated and keep later branch
+   commits distinct from the already-merged PR #1.
 
 ## Appended source review: gemma and agy-open-astra (2026-12-29)
 

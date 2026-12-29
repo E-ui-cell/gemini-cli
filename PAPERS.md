@@ -12,6 +12,21 @@ third-party repositories are implementation references only. Neither source
 proves Windows 7 compatibility or current Antigravity account access. No live
 Antigravity requests were made during the source review.
 
+## Review status and evidence policy
+
+- GitHub reports PR #1 as **merged** at `ceccb8a`. Later documentation and
+  archive commits are on `arena/2a4dc640-gemini-cli`; do not treat them as
+  merged without checking `main`.
+- The supplied Helium review’s `D-01`–`D-08` and `U-01`–`U-09` themes are triage
+  input, not independent evidence. External CVE, upstream-issue, OS/KB, and
+  platform claims remain pending primary-source or target-environment
+  verification.
+- [`TODO.md`](TODO.md) records the F1–F8 dispositions and acceptance criteria.
+  Windows 7 MVP, optional shell routing, and Antigravity are separate tracks;
+  one track’s gate does not automatically block another.
+- No provider, proxy, or live Antigravity integration is approved by this
+  documentation update.
+
 ## Windows 7 and the Pi port
 
 - [Pi Windows 7 notes](https://github.com/misakano7545/pi-win7/blob/main/.pi/skills/win7.md)
