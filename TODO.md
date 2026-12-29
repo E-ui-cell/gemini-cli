@@ -25,9 +25,49 @@ on `main`. The Helium review is triage input, not verified ground truth.
 External CVE, upstream-issue, OS/KB, and platform claims require primary-source
 or target environment verification before implementation.
 
-The 2026-12-29 host-side review completed F6, F7, D1, and D2. Real Windows 7
-validation, package/PowerShell/provenance gates, and the separate Antigravity
+The 2026-12-29 host-side review completed F6, F7, D1, and D2. See the completed
+section below; **Remaining jobs** contains the other 29 open items. Real Windows
+7 validation, package/PowerShell/provenance gates, and the separate Antigravity
 and shell-routing tracks remain open.
+
+## Completed / verified
+
+These items are complete for the current host-side scope. They do not establish
+Windows 7 compatibility or complete the separate track gates.
+
+### F. Helium review triage — completed items
+
+- [x] **P1 · F6. Review settings, environment, credentials, and shell defaults**
+
+  - Check settings robustness and environment precedence, the encrypted-file
+    credential threat model, and existing shell routing. Preserve confirmation,
+    policy, sandbox, and safe defaults; do not add LLM-selected shells or unsafe
+    execution-policy/encoding bypasses.
+  - Acceptance: focused tests and documentation record the results; optional
+    shell routing remains a separate track.
+
+- [x] **P2 · F7. Apply documentation corrections and refresh the archive**
+
+  - Correct status and unsupported compatibility claims, keep external review
+    claims labeled pending, and regenerate the documentation-only ZIP after the
+    papers change.
+  - Acceptance: `README.md`, `porting.md`, `TODO.md`, `PAPERS.md`, and included
+    documentation agree; local-link and diff checks pass.
+
+### D. Handoff and release gates — completed items
+
+- [x] **P1 · D1. Run final host checks**
+
+  - Focused toggle/model/search tests, CLI config tests, package tests, ESLint,
+    core/CLI type checks, schema/docs checks, bundle/version smoke, package
+    source checks, and `git diff --check` pass.
+  - The full core config suite was rerun after the remaining edits: 14 files and
+    511 tests passed.
+
+- [x] **P2 · D2. Update the documentation status**
+
+  - Keep `README.md`, `porting.md`, `PAPERS.md`, and this checklist accurate
+    about what is implemented and what remains unverified.
 
 ## Present in the working tree — not a validation claim
 
@@ -97,23 +137,6 @@ unrelated track.
     as a substitute for Windows 7 target testing.
   - Acceptance: PE/hash/package audits and target results are recorded before
     claiming a verified portable package.
-
-- [x] **P1 · F6. Review settings, environment, credentials, and shell defaults**
-
-  - Check settings robustness and environment precedence, the encrypted-file
-    credential threat model, and existing shell routing. Preserve confirmation,
-    policy, sandbox, and safe defaults; do not add LLM-selected shells or unsafe
-    execution-policy/encoding bypasses.
-  - Acceptance: focused tests and documentation record the results; optional
-    shell routing remains a separate track.
-
-- [x] **P2 · F7. Apply documentation corrections and refresh the archive**
-
-  - Correct status and unsupported compatibility claims, keep external review
-    claims labeled pending, and regenerate the documentation-only ZIP after the
-    papers change.
-  - Acceptance: `README.md`, `porting.md`, `TODO.md`, `PAPERS.md`, and included
-    documentation agree; local-link and diff checks pass.
 
 - [ ] **P0 · F8. Keep track gates separate**
 
@@ -319,19 +342,6 @@ benchmarks. It is not a gate for the initial Windows 7 MVP.
     compatible from host tests alone.
 
 ### D. Handoff and release gates
-
-- [x] **P1 · D1. Run final host checks**
-
-  - Focused toggle/model/search tests, CLI config tests, package tests, ESLint,
-    core/CLI type checks, schema/docs checks, bundle/version smoke, package
-    source checks, and `git diff --check` pass.
-  - The full core config suite was rerun after the remaining edits: 14 files and
-    511 tests passed.
-
-- [x] **P2 · D2. Update the documentation status**
-
-  - Keep `README.md`, `porting.md`, `PAPERS.md`, and this checklist accurate
-    about what is implemented and what remains unverified.
 
 - [ ] **P0 · D3. Publish the follow-up branch and review handoff**
 
