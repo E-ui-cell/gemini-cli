@@ -226,6 +226,14 @@ independent archive verification remains A3/F5.
   bundled native `rg.exe` selection, trusted system paths with spaces/non-ASCII
   characters, direct argument spawning, and `GrepTool` fallback registration
   when ripgrep is unavailable or rejected.
+- F2 host review added a real-filesystem development-layout resolver test. The
+  focused ripgrep/path/executable suites passed **3 files, 369 tests, 39
+  skipped**; core TypeScript and targeted ESLint checks also passed. The tracked
+  Linux x64 binary reports ripgrep **13.0.0 (rev `af6b6c543b`)** and has SHA-256
+  `7cdd80707c2841da469a64be650fcdbaa76c6c80aa9e8bd823eb96cafc39f827`. The
+  tracked Windows executable has SHA-256
+  `5075519d24e22733aacdddd218c7023fc94c49150397e1eda5c4f6b866c3174e`. These are
+  host/static results, not staged-package or Windows 7 execution.
 - Earlier focused CLI restart/update tests: **5 files, 97 passed**. The standard
   Windows-mode case preserves `process.execArgv`, existing `NODE_OPTIONS`, and
   script arguments; the existing child guard prevents recursive relaunch.

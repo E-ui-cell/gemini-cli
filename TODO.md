@@ -135,10 +135,13 @@ unrelated track.
     weaken trust checks or assume a Windows 7 runtime download is safe.
   - Acceptance: focused tests prove which binary is used and that fallback is
     safe; path and provenance results are recorded.
-  - Host result: 7 files, 530 passed, 2 skipped; bundled native selection,
-    trusted paths with spaces/non-ASCII characters, direct spawning, and
-    `GrepTool` fallback are covered. Staged-package and target execution remain
-    F5/B1/B3; see `porting.md` for path and provenance results.
+  - Host result on 2026-12-29: focused ripgrep/path/executable suites passed **3
+    files, 369 tests, 39 skipped**. A real-filesystem development-layout test
+    selects the tracked Linux x64 binary; that binary reports ripgrep 13.0.0
+    (rev `af6b6c543b`). Bundled native selection, trusted paths with
+    spaces/non-ASCII characters, direct spawning, and `GrepTool` fallback are
+    covered. Staged-package and target execution remain F5/B1/B3, so F2 is not
+    closed; see `porting.md` for path and provenance results.
 
 - [ ] **P1 · F3. Test Windows 7 ANSI, console, and Ink behavior**
 

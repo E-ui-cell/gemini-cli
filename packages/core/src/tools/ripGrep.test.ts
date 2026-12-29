@@ -2045,4 +2045,33 @@ describe('resolveRipgrepPath', () => {
       });
     });
   });
+
+  describe('bundled binary filesystem resolution', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.mocked(fileExists).mockReset();
+      vi.mocked(resolveExecutable).mockReset();
+    });
+
+    it.runIf(process.platform === 'linux' && process.arch === 'x64')(
+      'resolves the tracked ripgrep binary from the development layout',
+      async () => {
+        const actualFileUtils = await vi.importActual<
+          typeof import('../utils/fileUtils.js')
+        >('../utils/fileUtils.js');
+        vi.mocked(fileExists).mockImplementation(actualFileUtils.fileExists);
+        vi.mocked(resolveExecutable).mockClear();
+        vi.spyOn(os, 'platform').mockReturnValue('linux');
+        vi.spyOn(os, 'arch').mockReturnValue('x64');
+
+        const bundledPath = path.resolve(
+          __dirname,
+          '../../vendor/ripgrep/rg-linux-x64',
+        );
+        expect(await actualFileUtils.fileExists(bundledPath)).toBe(true);
+        await expect(resolveRipgrepPath()).resolves.toBe(bundledPath);
+        expect(resolveExecutable).not.toHaveBeenCalled();
+      },
+    );
+  });
 });
