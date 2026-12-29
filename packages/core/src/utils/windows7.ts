@@ -30,10 +30,16 @@ function readOsRelease(): string {
  * input APIs used by newer Windows releases.
  */
 export function isWindows7(
-  platform: NodeJS.Platform = os.platform(),
+  platform?: NodeJS.Platform,
   release?: string,
 ): boolean {
-  if (platform !== 'win32') {
+  let platformValue: NodeJS.Platform;
+  try {
+    platformValue = platform ?? os.platform();
+  } catch {
+    return false;
+  }
+  if (platformValue !== 'win32') {
     return false;
   }
 
