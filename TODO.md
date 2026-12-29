@@ -121,9 +121,12 @@ unrelated track.
     claim remains pending until its primary source is checked.
   - Acceptance: source URLs, exact artifact hashes, and advisory dispositions
     are recorded. Do not change a runtime pin without that review.
-  - Review result: source URLs, release metadata, the Git LFS OID, and advisory
-    dispositions are recorded in `porting.md`. Independent archive re-hashing
-    and the CVE-2026-143936 source discrepancy remain open; F1 is not closed.
+  - Review result: GitHub release metadata, the community LFS pointer, official
+    Node release/advisory sources, the ripgrep checksum asset, and
+    `GHSA-3479-wg9c-498m` were checked on 2026-12-29. Node, Git, and ripgrep
+    pins match publisher metadata; official and community Node Windows x64
+    archive hashes differ. Independent archive re-hashing and the
+    CVE-2026-143936 source discrepancy remain open; F1 is not closed.
 
 - [ ] **P0 · F2. Verify ripgrep discovery, trust, and package paths**
 
@@ -199,7 +202,9 @@ unrelated track.
     standalone native executable/library/WASM files. Dynamic loaders, embedded
     WASM payloads, and the third-party clipboard/PowerShell path still require
     staged-package review. The development launcher now initializes
-    compatibility before its core-dependent subprocesses.
+    compatibility before its core-dependent subprocesses. License provenance
+    also has a Pi license trailing-newline/hash mismatch; see `porting.md`, and
+    keep the exact source revision under A2/F5 review.
 
 - [ ] **P1 · A3. Verify pinned downloads and runtime advisories**
 

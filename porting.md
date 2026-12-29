@@ -145,10 +145,14 @@ Runtime provenance reviewed on 2026-12-29:
   asset `node-v22.24.0-win-x64.7z` (API asset `880996326`, 23,305,005 bytes)
   reports SHA-256
   `fa6cba917363d52eb8cab37ac779c0c232817cb014ecb683849a2e1eb93a1f4a`, matching
-  `NODE_SHA256`. The community repository marks `.7z` files as Git LFS, and its
-  API contents pointer independently records the same OID and 23,305,005-byte
-  size. The community Windows 7 claim is not target validation; the archive was
-  not downloaded and independently re-hashed.
+  `NODE_SHA256`. The GitHub release API reports that digest, and the
+  repository's Git LFS pointer (`12d4614010139873043dc0d05960be6c9df87e49`)
+  records the same OID and 23,305,005-byte size. The official Node.js release
+  source's SHASUMS instead lists
+  `07780d22875a0472c8be4bb26455ca4d8536d1375aa4936c3027d8626a625b0e` for its
+  `node-v22.24.0-win-x64.7z`; that is a different artifact from the community
+  Windows 7 archive. The community Windows 7 claim is not target validation, and
+  neither archive was downloaded and independently re-hashed.
 - **PortableGit v2.46.2.windows.1:** the
   [release notes](https://github.com/git-for-windows/git/releases/tag/v2.46.2.windows.1)
   list SHA-256
@@ -162,8 +166,8 @@ Runtime provenance reviewed on 2026-12-29:
   list SHA-256
   `fe4f75edfaa50f0d4fecbf47696b7629f3449c9c2c5a4da828753139e5a2e203` for
   `ripgrep-14.1.0-x86_64-pc-windows-msvc.zip` (API asset `144124466`, 2,020,417
-  bytes), matching `RG_SHA256`. The checksum asset was retrieved as text; the
-  archive was not independently re-hashed.
+  bytes), matching `RG_SHA256`. The checksum asset was retrieved directly as
+  text on 2026-12-29; the archive was not independently re-hashed.
   [Issue #2690](https://github.com/BurntSushi/ripgrep/issues/2690) is closed and
   the release notes identify its memory-growth fix, so this is a fixed-bug
   disposition rather than an open CVE claim.
@@ -173,12 +177,23 @@ Runtime provenance reviewed on 2026-12-29:
   `0x8664`, and embedded version 13.0.0. `scripts/download-ripgrep-binaries.ts`
   identifies `microsoft/ripgrep-prebuilt` `v13.0.0-10`; byte-level comparison
   with that release archive remains pending under F5/A2.
+- **License provenance:** `NODE-LICENSE.txt` matches the community release's
+  SHA-256 `c738ae413cf561f174e34f6961f8ca458aae2369a73640dda6234c629b98bcc4`.
+  `PI-WIN7-LICENSE.txt` has SHA-256
+  `0567286d50b2c4b4afae9b98caa0824e38e68ea3bb9382782232e0af372cd1ef` and a
+  trailing newline; the current upstream `main` license has SHA-256
+  `4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7` and no
+  trailing newline. The text is otherwise identical. Keep the exact source
+  revision review under A2/F5; do not silently normalize the packaged file.
 
-**F1 source/metadata review:** primary-source URLs, exact metadata hashes, and
-advisory dispositions are recorded below; no runtime pin was changed.
-Independent archive acquisition/re-hashing remains open under A3/F5, and Windows
-7 validation remains open under B3. These are metadata checks, not independent
-archive hashes or proof of Windows 7 compatibility.
+**F1 source/metadata review:** GitHub release APIs, the community Git LFS
+pointer, official Node.js release/advisory source files, the ripgrep checksum
+asset, and GitHub Advisory Database entry `GHSA-3479-wg9c-498m` were checked on
+2026-12-29. Exact metadata hashes and advisory dispositions are recorded below;
+no runtime pin was changed. F1 remains open because independent archive
+acquisition/re-hashing is incomplete and the CVE-2026-143936 impact discrepancy
+is unresolved. Windows 7 validation remains open under B3. These are metadata
+checks, not independent archive hashes or proof of Windows 7 compatibility.
 
 ### December 2026 Node advisory disposition
 
@@ -195,12 +210,15 @@ were checked on 2026-12-29. The release notes list these fixes:
   `CVE-2026-144276`, `CVE-2026-144277`, and `CVE-2026-144283`.
 - **Low:** `CVE-2026-123873`.
 
-The advisory’s impact text for `CVE-2026-143936` names Node 26.x/24.x, while the
-22.24.0 release notes list that fix. The advisory also lists `CVE-2026-143946`
-as Node 26.x only and `CVE-2026-143949` as Node 26.x/24.x only; neither appears
-in the 22.24.0 notable-fix list. This source discrepancy is recorded rather than
-resolved by assumption. None of these statements proves that the community
-archive contains the fixes; independent archive verification remains A3/F5.
+The advisory’s impact text for `CVE-2026-143936` names Node 26.x/24.x, and the
+[GitHub Advisory Database entry `GHSA-3479-wg9c-498m`](https://github.com/github/advisory-database/blob/main/advisories/unreviewed/2026/12/GHSA-3479-wg9c-498m/GHSA-3479-wg9c-498m.json)
+has the same impact statement, while the 22.24.0 release notes list that fix.
+The advisory also lists `CVE-2026-143946` as Node 26.x only and
+`CVE-2026-143949` as Node 26.x/24.x only; neither appears in the 22.24.0
+notable-fix list. This source discrepancy is recorded rather than resolved by
+assumption. The official and community Windows x64 archive hashes also differ,
+so these statements do not prove that the community archive contains the fixes;
+independent archive verification remains A3/F5.
 
 ### Host verification recorded on 2026-12-29
 

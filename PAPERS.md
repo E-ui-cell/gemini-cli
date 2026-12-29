@@ -32,6 +32,8 @@ Antigravity requests were made during the source review.
 - [Official Node 22.24.0 security release](https://nodejs.org/en/blog/release/v22.24.0/)
   and
   [December 2026 advisory](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
+- [GitHub Advisory Database `GHSA-3479-wg9c-498m`](https://github.com/github/advisory-database/blob/main/advisories/unreviewed/2026/12/GHSA-3479-wg9c-498m/GHSA-3479-wg9c-498m.json)
+  (alias `CVE-2026-143936`)
 - [Community Node v22.24.0 release](https://github.com/DeftKing/nodejs-win7/releases/tag/v22.24.0)
 - [PortableGit v2.46.2.windows.1 release notes](https://github.com/git-for-windows/git/releases/tag/v2.46.2.windows.1)
 - [ripgrep 14.1.0 release](https://github.com/BurntSushi/ripgrep/releases/tag/14.1.0)
@@ -41,10 +43,13 @@ Antigravity requests were made during the source review.
   closed as completed and addressed by the 14.1.0 release notes
 
 The metadata hashes agree with the builder pins, but the component archives were
-not independently downloaded and re-hashed. The Node advisory and 22.24.0
+not independently downloaded and re-hashed. The official Node.js SHASUMS and
+community Windows 7 archive have different hashes, so metadata agreement does
+not prove identical bytes or fix level. The Node advisory/GHSA and 22.24.0
 release notes disagree about the Node 22.x impact of CVE-2026-143936; that
 discrepancy and the complete advisory disposition are recorded in
-[`porting.md`](porting.md). These sources do not establish Windows 7
+[`porting.md`](porting.md). The Pi license trailing-newline/hash mismatch is
+also recorded there for A2/F5 review. These sources do not establish Windows 7
 compatibility.
 
 ## Windows 7 and the Pi port
