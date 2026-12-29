@@ -68,6 +68,15 @@ describe('compatibility', () => {
         expect(isWindows10()).toBe(expected);
       },
     );
+
+    it('should ignore an unavailable OS release lookup', () => {
+      vi.mocked(os.platform).mockReturnValue('win32');
+      vi.mocked(os.release).mockImplementation(() => {
+        throw new Error('release is unavailable');
+      });
+
+      expect(isWindows10()).toBe(false);
+    });
   });
 
   describe('isJetBrainsTerminal', () => {

@@ -14,7 +14,12 @@ export function isWindows10(): boolean {
   if (os.platform() !== 'win32') {
     return false;
   }
-  const release = os.release();
+  let release = '';
+  try {
+    release = typeof os.release === 'function' ? os.release() : '';
+  } catch {
+    return false;
+  }
   const parts = release.split('.');
   if (parts.length >= 3 && parts[0] === '10' && parts[1] === '0') {
     const build = parseInt(parts[2], 10);

@@ -144,12 +144,44 @@ export interface _ResolvedModelConfig {
   generateContentConfig: GenerateContentConfig;
 }
 
+/**
+ * Remove built-in Google Search declarations without changing unrelated tools.
+ * The input configuration is never mutated because model aliases are shared.
+ */
+function withoutGoogleSearchTools(
+  config: GenerateContentConfig,
+): GenerateContentConfig {
+  if (!config.tools) {
+    return config;
+  }
+
+  let changed = false;
+  const tools = config.tools
+    .map((tool) => {
+      if (!('googleSearch' in tool) && !('googleSearchRetrieval' in tool)) {
+        return tool;
+      }
+
+      changed = true;
+      const filteredTool = { ...tool };
+      delete filteredTool.googleSearch;
+      delete filteredTool.googleSearchRetrieval;
+      return filteredTool;
+    })
+    .filter((tool) => Object.keys(tool).length > 0);
+
+  return changed ? { ...config, tools } : config;
+}
+
 export class ModelConfigService {
   private readonly runtimeAliases: Record<string, ModelConfigAlias> = {};
   private readonly runtimeOverrides: ModelConfigOverride[] = [];
 
   // TODO(12597): Process config to build a typed alias hierarchy.
-  constructor(private readonly config: ModelConfigServiceConfig) {}
+  constructor(
+    private readonly config: ModelConfigServiceConfig,
+    private readonly isGoogleSearchEnabled: () => boolean = () => true,
+  ) {}
 
   /**
    * Returns a standardized list of available model options based on the resolution context.
@@ -600,10 +632,14 @@ export class ModelConfigService {
       );
     }
 
+    const generateContentConfig = this.isGoogleSearchEnabled()
+      ? resolved.generateContentConfig
+      : withoutGoogleSearchTools(resolved.generateContentConfig);
+
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     return {
       model: resolved.model,
-      generateContentConfig: resolved.generateContentConfig,
+      generateContentConfig,
     } as ResolvedModelConfig;
   }
 

@@ -19,6 +19,11 @@ import {
   setupSignalForwarding,
   handleChildProcessClose,
 } from './src/utils/processUtils.js';
+import { applyWindows7Compatibility } from './src/utils/windows7.js';
+
+// Apply legacy-Windows safeguards before starting the supervisor or loading
+// optional native modules.
+applyWindows7Compatibility();
 
 // --- Global Entry Point ---
 

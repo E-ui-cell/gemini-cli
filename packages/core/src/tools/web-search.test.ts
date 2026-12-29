@@ -26,15 +26,17 @@ vi.mock('../config/config.js');
 describe('WebSearchTool', () => {
   const abortSignal = new AbortController().signal;
   let mockGeminiClient: GeminiClient;
+  let mockConfigInstance: Config;
   let tool: WebSearchTool;
 
   beforeEach(() => {
-    const mockConfigInstance = {
+    mockConfigInstance = {
       getGeminiClient: () => mockGeminiClient,
       get geminiClient() {
         return mockGeminiClient;
       },
       getProxy: () => undefined,
+      isGoogleSearchEnabled: vi.fn(() => true),
       generationConfigService: {
         getResolvedConfig: vi.fn().mockImplementation(({ model }) => ({
           model,
@@ -90,6 +92,21 @@ describe('WebSearchTool', () => {
   });
 
   describe('execute', () => {
+    it('should not make a request when Google Search is disabled', async () => {
+      vi.mocked(mockConfigInstance.isGoogleSearchEnabled).mockReturnValue(
+        false,
+      );
+      const invocation = tool.build({ query: 'disabled query' });
+
+      const result = await invocation.execute({ abortSignal });
+
+      expect(result.llmContent).toBe(
+        'Google Search is disabled by the tools.googleSearch setting.',
+      );
+      expect(result.returnDisplay).toBe('Google Search is disabled.');
+      expect(mockGeminiClient.generateContent).not.toHaveBeenCalled();
+    });
+
     it('should return search results for a successful query', async () => {
       const params: WebSearchToolParams = { query: 'successful query' };
       (mockGeminiClient.generateContent as Mock).mockResolvedValue({

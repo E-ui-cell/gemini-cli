@@ -1782,6 +1782,15 @@ their corresponding top-level category object in your `settings.json` file.
 
 #### `tools`
 
+- **`tools.googleSearch`** (boolean):
+
+  - **Description:** Enable Google Search through the google_web_search tool and
+    built-in Google Search model configuration. Disable to hide the tool and
+    remove Google Search declarations from model requests. Native Antigravity
+    provider grounding is not implemented.
+  - **Default:** `true`
+  - **Requires restart:** Yes
+
 - **`tools.sandbox`** (string):
 
   - **Description:** Legacy full-process sandbox execution environment. Set to a

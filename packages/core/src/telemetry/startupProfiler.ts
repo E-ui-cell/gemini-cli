@@ -13,6 +13,14 @@ import { debugLogger } from '../utils/debugLogger.js';
 import { StartupStatsEvent, type StartupPhaseStats } from './types.js';
 import { logStartupStats } from './loggers.js';
 
+function getOsRelease(): string {
+  try {
+    return typeof os.release === 'function' ? os.release() : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
 interface StartupPhase {
   name: string;
   startCpuUsage: NodeJS.CpuUsage;
@@ -154,7 +162,7 @@ export class StartupProfiler {
     const commonDetails = {
       os_platform: os.platform(),
       os_arch: os.arch(),
-      os_release: os.release(),
+      os_release: getOsRelease(),
       is_docker: fs.existsSync('/.dockerenv'),
     };
 
@@ -227,7 +235,7 @@ export class StartupProfiler {
         new StartupStatsEvent(
           startupPhases,
           os.platform(),
-          os.release(),
+          getOsRelease(),
           fs.existsSync('/.dockerenv'),
         ),
       );

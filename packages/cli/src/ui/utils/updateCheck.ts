@@ -11,6 +11,7 @@ import {
   debugLogger,
   getChannelFromVersion,
   RELEASE_CHANNEL_STABILITY,
+  isWindows7CompatibilityEnabled,
 } from '@google/gemini-cli-core';
 import type { LoadedSettings } from '../../config/settings.js';
 import { fileURLToPath } from 'node:url';
@@ -57,6 +58,11 @@ export async function checkForUpdates(
   settings: LoadedSettings,
 ): Promise<UpdateObject | null> {
   try {
+    // A frozen Windows 7 package must not replace itself with a release that
+    // may have a newer runtime or native-module requirement.
+    if (isWindows7CompatibilityEnabled()) {
+      return null;
+    }
     if (!settings.merged.general.enableAutoUpdateNotification) {
       return null;
     }

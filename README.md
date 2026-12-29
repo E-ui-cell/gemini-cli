@@ -27,6 +27,28 @@ Gemini CLI (`gemini`) is an open-source terminal agent maintained for enterprise
 Gemini Code Assist workflows on Google Cloud. Learn more in the
 [Gemini CLI documentation](https://geminicli.com/docs/).
 
+## Agent handoff: experimental Windows 7 and Antigravity work
+
+**Reference papers:** [`PAPERS.md`](PAPERS.md) contains the curated source and
+documentation links.
+
+This branch is an experimental work in progress. It adds a portable Windows 7
+SP1 x64 path using a pinned community Node.js runtime, mintty, a non-PTY shell
+fallback, encrypted file credentials, and disabled automatic updates. It is not
+an officially supported release and has not been validated interactively on real
+Windows 7 hardware.
+
+### Document map
+
+- [`porting.md`](porting.md) — **what we are doing and implementing**: the
+  high-level scope, current state, and technical handoff.
+- [`TODO.md`](TODO.md) — **the detailed prioritized checklist**: P0 gate items,
+  P1 implementation and validation jobs, and P2 follow-up documentation.
+- [`PAPERS.md`](PAPERS.md) — reference papers and commit-pinned source links.
+
+A native Antigravity provider is not implemented; first determine whether the
+supplied endpoint can use the existing Gemini-compatible gateway.
+
 ## 📦 Installation
 
 See

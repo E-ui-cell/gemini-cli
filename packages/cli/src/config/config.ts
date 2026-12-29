@@ -1044,6 +1044,7 @@ export async function loadCliConfig(
     embeddingModel: DEFAULT_GEMINI_EMBEDDING_MODEL,
     sandbox: sandboxConfig,
     toolSandboxing: settings.security?.toolSandboxing ?? false,
+    googleSearchEnabled: settings.tools?.googleSearch ?? true,
     targetDir: cwd,
     includeDirectoryTree,
     includeDirectories,

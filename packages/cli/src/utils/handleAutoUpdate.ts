@@ -19,6 +19,7 @@ import {
   getChannelFromVersion,
   getPackageJson,
   RELEASE_CHANNEL_STABILITY,
+  isWindows7CompatibilityEnabled,
 } from '@google/gemini-cli-core';
 
 let _updateInProgress = false;
@@ -80,7 +81,7 @@ export function handleAutoUpdate(
     { name?: string; version?: string } | undefined
   > = getPackageJson,
 ) {
-  if (!info) {
+  if (!info || isWindows7CompatibilityEnabled()) {
     return;
   }
 

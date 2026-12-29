@@ -1,0 +1,55 @@
+# Experimental Windows 7 package
+
+This directory contains the compatibility launcher and a reproducible portable
+package builder for Gemini CLI on Windows 7 SP1 x64. It is not an officially
+supported Google release.
+
+## Build
+
+Requirements on the build machine: Node.js, npm, curl, `sha256sum`, and 7-Zip.
+
+```bash
+./scripts/win7/build-package.sh
+```
+
+The output is written to `.artifacts/gemini-cli-win7-x64/` and
+`.artifacts/gemini-cli-win7-x64.zip`. The builder is designed to download and
+hash-check these pinned components; the Git and ripgrep hashes still require
+independent verification:
+
+- DeftKing `nodejs-win7` v22.23.2 (community Node runtime)
+- PortableGit v2.46.2 (bash, stty, and mintty)
+- ripgrep 14.1.0
+
+Use `--skip-build` with an existing `bundle/` directory, or `--skip-zip` for an
+unpacked directory only. Generated packages and downloaded archives are ignored
+by Git.
+
+## Target-machine checks
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\verify.ps1
+```
+
+Then run `gemini.bat` interactively. The verification script checks files and
+non-interactive startup; only a real Windows 7 machine can validate the TUI,
+mintty input, mouse behavior, and console rendering.
+
+## Compatibility boundaries
+
+- No ConPTY/node-pty: shell commands use `child_process`.
+- No native keytar: credentials use the encrypted file fallback.
+- Full-process and per-tool sandboxing are disabled in the portable settings by
+  default. Enable them only after target validation; this does not remove Node
+  from the CLI.
+- No automatic self-update: rebuild the frozen package for updates.
+- mintty is the default interactive terminal; the old console is a fallback.
+- The old console remains limited to 16 colours and lacks modern mouse and
+  modified-key input.
+- Native `.node` modules are intentionally excluded from the portable bundle.
+
+The Node runtime is a community build. Its license and third-party notices are
+included as `NODE-LICENSE.txt` in the package. PortableGit and ripgrep retain
+their own licenses. The terminal compatibility approach is adapted from
+[misakano7545/pi-win7](https://github.com/misakano7545/pi-win7) (MIT); its
+notice is included as `PI-WIN7-LICENSE.txt`.

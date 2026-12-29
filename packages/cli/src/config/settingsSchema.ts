@@ -1572,6 +1572,20 @@ const SETTINGS_SCHEMA = {
     description: 'Settings for built-in and custom tools.',
     showInDialog: false,
     properties: {
+      googleSearch: {
+        type: 'boolean',
+        label: 'Google Search Grounding',
+        category: 'Tools',
+        requiresRestart: true,
+        default: true,
+        description: oneLine`
+          Enable Google Search through the google_web_search tool and built-in
+          Google Search model configuration. Disable to hide the tool and remove
+          Google Search declarations from model requests. Native Antigravity
+          provider grounding is not implemented.
+        `,
+        showInDialog: true,
+      },
       sandbox: {
         type: 'string',
         label: 'Sandbox',
