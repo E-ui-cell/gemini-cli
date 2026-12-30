@@ -980,10 +980,20 @@ export function isDefaultParseCommandDetails(fn: unknown): boolean {
  * @returns The ShellConfiguration for the current environment.
  */
 export function getShellConfiguration(): ShellConfiguration {
-  const selectedShell = shellOptions.type ?? 'auto';
+  const configuredShell = shellOptions.type;
+  const environmentShell = process.env['GEMINI_CLI_SHELL']?.trim();
+  const selectedShell =
+    configuredShell ??
+    (environmentShell === 'bash' ||
+    environmentShell === 'cmd' ||
+    environmentShell === 'powershell'
+      ? environmentShell
+      : 'auto');
   if (isWindows()) {
     if (selectedShell === 'bash') {
-      const gitRoot = shellOptions.gitInstallRoot?.trim();
+      const gitRoot =
+        shellOptions.gitInstallRoot?.trim() ||
+        process.env['GEMINI_CLI_GIT_INSTALL_ROOT']?.trim();
       if (gitRoot) {
         for (const relativePath of [
           path.join('usr', 'bin', 'bash.exe'),
