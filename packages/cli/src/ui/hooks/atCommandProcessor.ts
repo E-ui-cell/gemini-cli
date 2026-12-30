@@ -21,6 +21,7 @@ import {
   stripLineNumberSuffix,
 } from '@google/gemini-cli-core';
 import { Buffer } from 'node:buffer';
+import { readProjectClipboardImage } from '../utils/clipboardUtils.js';
 import type {
   HistoryItemToolGroup,
   IndividualToolCallDisplay,
@@ -226,6 +227,7 @@ interface ResolvedFile {
   displayLabel: string;
   absolutePath?: string;
   isDirectory?: boolean;
+  inlinePart?: PartUnion;
 }
 
 interface IgnoredFile {
@@ -259,6 +261,20 @@ async function resolveFilePaths(
     }
 
     const basePathName = stripLineNumberSuffix(pathName) ?? pathName;
+    const clipboardImage = await readProjectClipboardImage(
+      config.getTargetDir(),
+      basePathName,
+    );
+    if (clipboardImage) {
+      resolvedFiles.push({
+        part,
+        pathSpec: basePathName,
+        displayLabel: pathName,
+        inlinePart: clipboardImage,
+      });
+      continue;
+    }
+
     const gitIgnored =
       respectFileIgnore.respectGitIgnore &&
       (fileDiscovery.shouldIgnoreFile(pathName, {
@@ -543,8 +559,12 @@ async function readLocalFiles(
   error?: string;
 }> {
   const filesToRead = resolvedFiles.filter((rf) => !(rf.isDirectory ?? false));
-  if (filesToRead.length === 0) {
-    return { parts: [] };
+  const inlineParts = filesToRead.flatMap((file) =>
+    file.inlinePart ? [file.inlinePart] : [],
+  );
+  const filesToReadWithTool = filesToRead.filter((file) => !file.inlinePart);
+  if (filesToReadWithTool.length === 0) {
+    return { parts: inlineParts };
   }
 
   const readManyFilesTool = new ReadManyFilesTool(
@@ -552,10 +572,10 @@ async function readLocalFiles(
     config.getMessageBus(),
   );
 
-  const pathSpecsToRead = filesToRead.map(
+  const pathSpecsToRead = filesToReadWithTool.map(
     (rf) => rf.absolutePath ?? rf.pathSpec,
   );
-  const fileLabelsForDisplay = filesToRead.map((rf) => rf.displayLabel);
+  const fileLabelsForDisplay = filesToReadWithTool.map((rf) => rf.displayLabel);
   const respectFileIgnore = config.getFileFilteringOptions();
 
   const toolArgs = {
@@ -582,7 +602,7 @@ async function readLocalFiles(
       confirmationDetails: undefined,
     };
 
-    const parts: PartUnion[] = [];
+    const parts: PartUnion[] = [...inlineParts];
     if (Array.isArray(result.llmContent)) {
       const fileContentRegex = /^--- (.*?) ---\n\n([\s\S]*?)\n\n$/;
       for (const part of result.llmContent) {

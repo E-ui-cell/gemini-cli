@@ -9,6 +9,7 @@ import {
   ChatCompressionService,
   calculateHistoryByteSize,
   findCompressSplitPoint,
+  getCompressionModelConfigKey,
   modelStringToModelConfigAlias,
   collapseOlderFunctionResponses,
   RECENT_TURNS_PROTECTED,
@@ -146,6 +147,28 @@ describe('modelStringToModelConfigAlias', () => {
     );
     expect(modelStringToModelConfigAlias('gemini-3.5-flash-lite')).toBe(
       'chat-compression-3.1-flash-lite',
+    );
+  });
+});
+
+describe('getCompressionModelConfigKey', () => {
+  it('uses the active account model for Antigravity compression', () => {
+    const config = {
+      getContentGeneratorConfig: () => ({ authType: 'antigravity' }),
+    } as unknown as Config;
+
+    expect(getCompressionModelConfigKey('agy-account-model', config)).toBe(
+      'agy-account-model',
+    );
+  });
+
+  it('keeps the existing model-specific aliases for other providers', () => {
+    const config = {
+      getContentGeneratorConfig: () => ({ authType: 'gemini-api-key' }),
+    } as unknown as Config;
+
+    expect(getCompressionModelConfigKey('gemini-2.5-pro', config)).toBe(
+      'chat-compression-2.5-pro',
     );
   });
 });

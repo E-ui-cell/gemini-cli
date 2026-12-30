@@ -107,6 +107,44 @@ describe('clipboardUtils', () => {
     vi.restoreAllMocks();
   });
 
+  describe('readProjectClipboardImage', () => {
+    it('returns inline image data for an image in the project clipboard dir', async () => {
+      vi.mocked(fs.realpath).mockImplementation(async (filePath) =>
+        String(filePath),
+      );
+      vi.mocked(fs.stat).mockResolvedValue(MOCK_FILE_STATS);
+      vi.mocked(fs.readFile).mockResolvedValue(Buffer.from('clipboard image'));
+
+      const result = await clipboardUtils.readProjectClipboardImage(
+        '/tmp/target',
+        '/tmp/global/images/clipboard-123.png',
+      );
+
+      expect(result).toEqual({
+        inlineData: {
+          mimeType: 'image/png',
+          data: Buffer.from('clipboard image').toString('base64'),
+        },
+      });
+    });
+
+    it('rejects clipboard-named files outside the project clipboard dir', async () => {
+      vi.mocked(fs.realpath).mockImplementation(async (filePath) =>
+        String(filePath).endsWith('clipboard-123.png')
+          ? '/tmp/outside/clipboard-123.png'
+          : String(filePath),
+      );
+
+      await expect(
+        clipboardUtils.readProjectClipboardImage(
+          '/tmp/target',
+          '/tmp/global/images/clipboard-123.png',
+        ),
+      ).resolves.toBeUndefined();
+      expect(fs.readFile).not.toHaveBeenCalled();
+    });
+  });
+
   describe('clipboardHasImage (Linux)', () => {
     it('should return true when wl-paste shows image type (Wayland)', async () => {
       mockPlatform('linux');

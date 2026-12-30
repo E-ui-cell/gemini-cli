@@ -7,6 +7,7 @@
 import type { Content, Part } from '@google/genai';
 import type { Config } from '../config/config.js';
 import type { GeminiChat } from '../core/geminiChat.js';
+import { AuthType } from '../core/contentGenerator.js';
 import { type ChatCompressionInfo, CompressionStatus } from '../core/turn.js';
 import { tokenLimit } from '../core/tokenLimits.js';
 import { getCompressionPrompt } from '../core/prompts.js';
@@ -512,6 +513,15 @@ export function modelStringToModelConfigAlias(model: string): string {
   }
 }
 
+export function getCompressionModelConfigKey(
+  model: string,
+  config: Config,
+): string {
+  return config.getContentGeneratorConfig?.()?.authType === AuthType.ANTIGRAVITY
+    ? model
+    : modelStringToModelConfigAlias(model);
+}
+
 /**
  * Processes the chat history to ensure function responses don't exceed a specific token budget.
  *
@@ -813,7 +823,7 @@ export class ChatCompressionService {
       : 'Generate a new <state_snapshot> based on the provided history.';
 
     const summaryResponse = await config.getBaseLlmClient().generateContent({
-      modelConfigKey: { model: modelStringToModelConfigAlias(model) },
+      modelConfigKey: { model: getCompressionModelConfigKey(model, config) },
       contents: [
         ...historyForSummarizer,
         {
@@ -838,7 +848,7 @@ export class ChatCompressionService {
     const verificationResponse = await config
       .getBaseLlmClient()
       .generateContent({
-        modelConfigKey: { model: modelStringToModelConfigAlias(model) },
+        modelConfigKey: { model: getCompressionModelConfigKey(model, config) },
         contents: [
           ...historyForSummarizer,
           {

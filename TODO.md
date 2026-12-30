@@ -316,6 +316,11 @@ are stable labels: execute C6/C7 before the C5 integration gate.
   - The per-session `/thinking low|high|default` command now sets Gemini 3
     `thinkingLevel` or Gemini 2.5 `thinkingBudget` for the selected Antigravity
     model; `default` removes the session override.
+  - Manual chat compression now uses the selected Antigravity account model for
+    both summary requests instead of a built-in Gemini compression alias.
+  - Clipboard images saved by Gemini CLI are read as inline image data from the
+    project-specific temp directory after realpath validation, rather than being
+    passed through workspace file-ignore filtering.
   - Do not copy embedded OAuth client values or plain JSON token storage from
     the third-party references.
 

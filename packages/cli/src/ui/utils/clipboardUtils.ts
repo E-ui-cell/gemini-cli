@@ -8,6 +8,7 @@ import * as fs from 'node:fs/promises';
 import { createWriteStream, existsSync, statSync } from 'node:fs';
 import { execSync, spawn } from 'node:child_process';
 import * as path from 'node:path';
+import type { PartUnion } from '@google/genai';
 import {
   debugLogger,
   spawnAsync,
@@ -262,6 +263,76 @@ async function getProjectClipboardImagesDir(
   await storage.initialize();
   const baseDir = storage.getProjectTempDir();
   return path.join(baseDir, 'images');
+}
+
+/**
+ * Loads only an image created in this project's clipboard temp directory.
+ * The realpath check prevents a named clipboard file from escaping that area.
+ */
+export async function readProjectClipboardImage(
+  targetDir: string,
+  pathReference: string,
+): Promise<PartUnion | undefined> {
+  const candidatePath = path.resolve(targetDir, pathReference);
+  const extension = path.extname(candidatePath).toLowerCase();
+  const filename = path.basename(candidatePath);
+  if (
+    !/^clipboard-\d+\.(?:png|jpe?g)$/i.test(filename) ||
+    !['.png', '.jpg', '.jpeg'].includes(extension)
+  ) {
+    return undefined;
+  }
+
+  const imageDirectory = await getProjectClipboardImagesDir(targetDir);
+  const relativePath = path.relative(imageDirectory, candidatePath);
+  if (
+    relativePath === '' ||
+    relativePath.startsWith('..') ||
+    path.isAbsolute(relativePath)
+  ) {
+    return undefined;
+  }
+
+  let realDirectory: string;
+  let realPath: string;
+  try {
+    [realDirectory, realPath] = await Promise.all([
+      fs.realpath(imageDirectory),
+      fs.realpath(candidatePath),
+    ]);
+  } catch (error) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === 'ENOENT'
+    ) {
+      return undefined;
+    }
+    throw error;
+  }
+
+  const realRelativePath = path.relative(realDirectory, realPath);
+  if (
+    realRelativePath === '' ||
+    realRelativePath.startsWith('..') ||
+    path.isAbsolute(realRelativePath)
+  ) {
+    return undefined;
+  }
+
+  const stats = await fs.stat(realPath);
+  if (!stats.isFile()) {
+    return undefined;
+  }
+
+  const mimeType = extension === '.png' ? 'image/png' : 'image/jpeg';
+  return {
+    inlineData: {
+      mimeType,
+      data: (await fs.readFile(realPath)).toString('base64'),
+    },
+  };
 }
 
 /**

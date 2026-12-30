@@ -187,6 +187,37 @@ describe('handleAtCommand', () => {
     });
   });
 
+  it('should include a saved clipboard image as inline data', async () => {
+    const storage = new core.Storage(testRootDir);
+    await storage.initialize();
+    const projectTempDir = storage.getProjectTempDir();
+    const imageDir = path.join(projectTempDir, 'images');
+    const imagePath = path.join(imageDir, 'clipboard-123.png');
+    const imageBytes = Buffer.from('fake png bytes');
+    await fsPromises.mkdir(imageDir, { recursive: true });
+    await fsPromises.writeFile(imagePath, imageBytes);
+
+    try {
+      const result = await handleAtCommand({
+        query: `Describe @${path.relative(testRootDir, imagePath)}`,
+        config: mockConfig,
+        addItem: mockAddItem,
+        onDebugMessage: mockOnDebugMessage,
+        messageId: 125,
+        signal: abortController.signal,
+      });
+
+      expect(result.processedQuery).toContainEqual({
+        inlineData: {
+          mimeType: 'image/png',
+          data: imageBytes.toString('base64'),
+        },
+      });
+    } finally {
+      await fsPromises.rm(projectTempDir, { recursive: true, force: true });
+    }
+  });
+
   it('should pass through original query if only a lone @ symbol is present', async () => {
     const queryWithSpaces = '  @  ';
 
