@@ -326,6 +326,26 @@ describe('AntigravityContentGenerator mocked contract', () => {
     );
   });
 
+  it('retries transient RPC failures through the mocked transport', async () => {
+    let attempts = 0;
+    const { calls, fetchMock } = makeFetch(() => {
+      attempts += 1;
+      return attempts < 3
+        ? jsonResponse({ error: { message: 'fake temporary failure' } }, 500)
+        : jsonResponse({ response: { candidates: [] } });
+    });
+    const provider = makeProvider(fetchMock, 'fake-project');
+
+    await expect(
+      provider.generateContent(
+        generationRequest(),
+        'fake-prompt-id',
+        LlmRole.MAIN,
+      ),
+    ).resolves.toMatchObject({ candidates: [] });
+    expect(calls).toHaveLength(3);
+  });
+
   it('honors an already-aborted signal without making a request', async () => {
     const { calls, fetchMock } = makeFetch(() => jsonResponse({}));
     const provider = makeProvider(fetchMock, 'fake-project');

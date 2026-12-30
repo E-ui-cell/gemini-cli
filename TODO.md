@@ -25,10 +25,11 @@ The Helium review is triage input, not verified ground truth. External CVE,
 upstream-issue, OS/KB, and platform claims require primary-source or target
 environment verification before implementation.
 
-The 2026-12-29 review completed F6, F7, D1, D2, and D3. See the completed
-section below; **Remaining jobs** contains the other 28 open items. Real Windows
-7 validation, package/PowerShell/provenance gates, and the separate Antigravity
-and shell-routing tracks remain open.
+The 2026-12-29 review completed F6, F7, D1, D2, and D3. The Antigravity mocked
+contract-test item C4 is also complete. See the completed section below;
+**Remaining jobs** contains the other 27 open items. Real Windows 7 validation,
+package/PowerShell/provenance gates, and the separate Antigravity and
+shell-routing tracks remain open.
 
 ## Completed / verified
 
@@ -53,6 +54,17 @@ Windows 7 compatibility or complete the separate track gates.
     papers change.
   - Acceptance: `README.md`, `porting.md`, `TODO.md`, `PAPERS.md`, and included
     documentation agree; local-link and diff checks pass.
+
+### C. Antigravity — completed draft item
+
+- [x] **P1 · C4. Add contract tests before live testing**
+
+  - Mocked HTTP/SSE tests cover URLs, headers, envelopes, wrapped and top-level
+    responses, fragmented tool calls, retries, malformed data, cancellation,
+    and model aliases.
+  - Acceptance met: all tests use fake credentials and intercepted loopback
+    fetches; no real service is contacted. The retry test also verifies POST
+    retry behavior, and the alias test verifies `models/` normalization.
 
 ### D. Handoff and release gates — completed items
 
@@ -103,6 +115,16 @@ Windows 7 compatibility or complete the separate track gates.
 - `tools.googleSearch` toggles the existing `google_web_search` tool and removes
   built-in Google Search declarations from resolved model configurations when
   disabled. Native Antigravity chat grounding is not implemented.
+
+### Antigravity draft progress — not a contract approval
+
+- A separate native provider draft now covers project discovery, model catalogs,
+  unary/SSE generation, token counting, cancellation, response conversion,
+  errors, retries, and credential redaction.
+- `AuthType.ANTIGRAVITY` and the CLI/ACP authentication path are present.
+- C1/C2 still require an authoritative contract and integration-path decision;
+  C3 remains subject to final review, C5 requires explicit live-test
+  authorization, and C6/C7 native grounding and its tests remain open.
 
 These items do **not** establish Windows 7 compatibility or a verified
 Antigravity production contract.
@@ -283,13 +305,6 @@ are stable labels: execute C6/C7 before the C5 integration gate.
     redaction.
   - Do not copy embedded OAuth client values or plain JSON token storage from
     the third-party references.
-
-- [ ] **P1 · C4. Add contract tests before live testing**
-
-  - Use mocked HTTP/SSE tests for URLs, headers, envelopes, wrapped and
-    top-level responses, fragmented tool calls, retries, malformed data,
-    cancellation, and model aliases.
-  - Acceptance: tests use fake credentials and never contact a real service.
 
 - [ ] **P0 · C6. Implement native grounding and its toggle**
 

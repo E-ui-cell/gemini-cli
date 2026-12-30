@@ -52,6 +52,18 @@ describe('Antigravity converter', () => {
     expect(envelope.request).not.toHaveProperty('safetySettings');
   });
 
+  it('normalizes model aliases in generation requests', () => {
+    const envelope = toAntigravityGenerateContentRequest(
+      request,
+      'fake-project',
+      'fake-request-id',
+      'agent',
+      'models/fake-alias',
+    );
+
+    expect(envelope.model).toBe('fake-alias');
+  });
+
   it('converts wrapped and top-level generation responses', () => {
     const candidate = {
       content: { role: 'model', parts: [{ text: 'response' }] },

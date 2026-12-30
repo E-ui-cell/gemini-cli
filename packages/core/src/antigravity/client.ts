@@ -184,6 +184,7 @@ export class AntigravityContentGenerator implements ContentGenerator {
         retryDelay: 100,
         retry: 3,
         noResponseRetries: 3,
+        httpMethodsToRetry: ['POST'],
         statusCodesToRetry: [
           [429, 429],
           [499, 499],

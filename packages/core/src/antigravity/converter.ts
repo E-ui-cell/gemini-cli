@@ -157,7 +157,9 @@ export function toAntigravityGenerateContentRequest(
     project,
     requestId,
     request: nested,
-    model: requiredModel(modelOverride ?? req.model),
+    model: normalizeAntigravityModelId(
+      requiredModel(modelOverride ?? req.model),
+    ),
     userAgent: 'antigravity',
     requestType,
   };

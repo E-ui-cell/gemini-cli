@@ -31,8 +31,10 @@ the detailed P0/P1/P2 checklist and acceptance criteria.
   a safe enable/disable control and contract tests.
 
 **Status:** the Windows 7 work is a source patch plus package scaffolding, not
-an officially supported or hardware-validated release. No native Antigravity
-provider has been implemented. PR #1 and follow-up PR #2 were merged; PR #2's
+an officially supported or hardware-validated release. A draft native
+Antigravity provider and mocked contract tests are present, but the
+authoritative contract, integration-path decision, native grounding, and
+authorized live validation remain open. PR #1 and follow-up PR #2 were merged; PR #2's
 merge commit is `80939c648ff32b230d8cb7ca719ec9714efad52b`. The remaining
 validation gates are recorded below and in `TODO.md`.
 
