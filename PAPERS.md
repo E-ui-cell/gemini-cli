@@ -15,8 +15,8 @@ Antigravity requests were made during the source review.
 ## Review status and evidence policy
 
 - GitHub reports PR #1 as **merged** in merge commit `fe10d3b` (`ceccb8a` is the
-  PR head). Later documentation and archive commits are on
-  `arena/2a4dc640-gemini-cli` and are not on `main`.
+  PR head), and follow-up PR #2 as **merged** in merge commit
+  `80939c648ff32b230d8cb7ca719ec9714efad52b`.
 - The supplied Helium review’s `D-01`–`D-08` and `U-01`–`U-09` themes are triage
   input, not independent evidence. External CVE, upstream-issue, OS/KB, and
   platform claims remain pending primary-source or target-environment

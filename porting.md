@@ -32,8 +32,9 @@ the detailed P0/P1/P2 checklist and acceptance criteria.
 
 **Status:** the Windows 7 work is a source patch plus package scaffolding, not
 an officially supported or hardware-validated release. No native Antigravity
-provider has been implemented. PR #1 was merged; later review and plan updates
-remain on this branch until they are separately merged.
+provider has been implemented. PR #1 and follow-up PR #2 were merged; PR #2's
+merge commit is `80939c648ff32b230d8cb7ca719ec9714efad52b`. The remaining
+validation gates are recorded below and in `TODO.md`.
 
 ## Helium review triage
 
@@ -41,9 +42,10 @@ The Helium audit is useful review input, not official documentation or verified
 ground truth. Its `D-01`–`D-08` and `U-01`–`U-09` themes remain triage items;
 external CVE, upstream-issue, Windows KB, and platform claims must be checked
 against primary sources or target tests before they become requirements. GitHub
-reports PR #1 as merged in merge commit `fe10d3b` (`ceccb8a` is the PR head);
-the follow-up ZIP/plan commits are not on `main`. See `TODO.md` F1–F8 for the
-detailed dispositions.
+reports PR #1 as merged in merge commit `fe10d3b` (`ceccb8a` is the PR head) and
+follow-up PR #2 as merged in merge commit
+`80939c648ff32b230d8cb7ca719ec9714efad52b`. See `TODO.md` F1–F8 for the detailed
+dispositions.
 
 Use three separate execution tracks:
 
@@ -104,7 +106,9 @@ Not yet complete or proven:
   fallback on a real Windows target (B3). The host-only fallback test uses
   non-ASCII strings in a temporary path; it does not validate Windows accounts
   or profile ACLs.
-- Run the package builder end to end and produce a verified archive.
+- Run the package builder end to end and produce a verified archive. Host
+  preflight passed shell syntax and package-source checks, but the builder
+  stopped at the missing `7z` prerequisite; no package or archive was produced.
 - Validate `verify.ps1` with the intended PowerShell version; PowerShell 2.0
   compatibility and OS/TLS prerequisites remain unverified here.
 - Test interactive restart, keyboard, mouse, resize, authentication, shell, Git,

@@ -38,12 +38,12 @@ documentation links.
 documentation only, not the full source repository.
 
 GitHub reports PR #1 as **merged** in merge commit `fe10d3b` (`ceccb8a` is the
-PR head). Its experimental Windows 7 SP1 x64 path uses a pinned community
-Node.js runtime, mintty, a non-PTY shell fallback, encrypted file credentials,
-and disabled automatic updates. Later documentation and archive commits are on
-this branch and are not on `main`. The Windows 7 path is not an officially
-supported release and has not been validated interactively on real Windows 7
-hardware.
+PR head), and follow-up PR #2 as **merged** in merge commit
+`80939c648ff32b230d8cb7ca719ec9714efad52b`. The experimental Windows 7 SP1 x64
+path uses a pinned community Node.js runtime, mintty, a non-PTY shell fallback,
+encrypted file credentials, and disabled automatic updates. It is not an
+officially supported release and has not been validated interactively on real
+Windows 7 hardware.
 
 ### Document map
 

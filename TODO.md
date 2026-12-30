@@ -19,11 +19,11 @@ parallel; P2 jobs should not delay a necessary safety or validation fix. Track
 separation below prevents a P0 item in one track from silently gating another.
 
 **Status:** GitHub reports PR #1 as **merged** in merge commit `fe10d3b`
-(`ceccb8a` is the PR head). Later changes, including documentation/archive
-updates and this review triage, are on `arena/2a4dc640-gemini-cli` and are not
-on `main`. The Helium review is triage input, not verified ground truth.
-External CVE, upstream-issue, OS/KB, and platform claims require primary-source
-or target environment verification before implementation.
+(`ceccb8a` is the PR head), and follow-up PR #2 as **merged** in merge commit
+`80939c648ff32b230d8cb7ca719ec9714efad52b` (merged at `2026-12-30T00:21:10Z`).
+The Helium review is triage input, not verified ground truth. External CVE,
+upstream-issue, OS/KB, and platform claims require primary-source or target
+environment verification before implementation.
 
 The 2026-12-29 review completed F6, F7, D1, D2, and D3. See the completed
 section below; **Remaining jobs** contains the other 28 open items. Real Windows
@@ -78,9 +78,11 @@ Windows 7 compatibility or complete the separate track gates.
     follow-up review, with the test results and remaining validation gates.
   - Give another agent the branch/PR URL and exact commit SHA; instruct it to
     work from that branch rather than restarting from `main`.
-  - Handoff: draft PR #2 is https://github.com/E-ui-cell/gemini-cli/pull/2. The
-    exact head SHA is recorded in the PR handoff; another agent must use this
-    branch and preserve its change set rather than restarting from `main`.
+  - Handoff: PR #2 (https://github.com/E-ui-cell/gemini-cli/pull/2) was opened
+    as a draft and is now merged in merge commit
+    `80939c648ff32b230d8cb7ca719ec9714efad52b`. Another agent should use the
+    current branch and preserve its change set rather than restarting from
+    `main`; the remaining validation gates below are still open.
 
 ## Present in the working tree — not a validation claim
 
@@ -223,6 +225,10 @@ unrelated track.
     tooling permits.
   - Acceptance: required files, licenses, launchers, checksums, and provenance
     are present; generated files remain under ignored `.artifacts/`.
+  - Host preflight: `bash -n scripts/win7/build-package.sh` and
+    `node scripts/win7/check-package.mjs` passed. The full builder stopped at
+    its required `7z` prerequisite because 7-Zip is unavailable; no package or
+    archive was produced. B1 remains open.
 
 - [ ] **P1 · B4. Recheck update and security behavior**
 
