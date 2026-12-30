@@ -39,14 +39,17 @@ PowerShell:
     $env:GEMINI_CLI_WIN7_CONSOLE=1
     .\gemini.bat
 
-The old console has only 16 colours and lacks modern mouse/modified-key input.
-PageUp/PageDown can be used for scrolling. mintty is the preferred interactive
-terminal. If mintty does not start, gemini.bat falls back to the console.
+The old console is a limited fallback. ANSI colour, mouse, modified-key, and
+scrolling behavior have not been validated on Windows 7; do not assume modern
+console support. mintty is the preferred interactive terminal. If mintty does
+not start, gemini.bat falls back to the console.
 
 Compatibility behavior
 ----------------------
 - Uses child_process for shell commands instead of node-pty/ConPTY.
-- Uses encrypted file credential storage instead of native keytar.
+- Uses encrypted file credential storage instead of native keytar. This is not
+  an OS keychain/DPAPI substitute; protect the profile and credential file and
+  do not assume the requested file mode creates Windows ACL isolation.
 - Disables full-process and per-tool sandboxing by default. Edit
   agent/.gemini/settings.json to opt in after Windows 7 validation. This does
   not remove Node from the CLI.
@@ -54,6 +57,8 @@ Compatibility behavior
   runtime requirements. Rebuild the package to update it.
 - Loads console shims for terminal dimensions and 16-colour ANSI output.
 - The mintty shim supplies TTY size/raw-mode behavior to native Windows Node.
+- The mintty startup probe uses a private temporary directory and is removed
+  after the handshake; a failed probe selects the console fallback.
 
 Optional switches:
   GEMINI_CLI_WIN7_CONSOLE=1       Force the old console path
@@ -65,13 +70,16 @@ Optional switches:
 
 Verification
 ------------
-Run this from PowerShell 2.0 or newer on the target machine:
+Run this with the intended PowerShell version on the target machine. PowerShell
+2.0 compatibility has not been verified; use the target's approved execution
+policy rather than bypassing it:
 
-    powershell -ExecutionPolicy Bypass -File .\verify.ps1
+    powershell -File .\verify.ps1
 
 Then start gemini.bat interactively and check typing, multiline input, mouse
-scrolling, and the display. File/command checks do not prove that the TUI works;
-real Windows 7 hardware is required for that final check.
+scrolling, ANSI colours, resize, and the display. File/command checks do not
+prove that the TUI works; real Windows 7 hardware is required for that final
+check.
 
 Build
 -----
@@ -81,9 +89,9 @@ From a development checkout with Node, npm, curl, sha256sum, and 7z installed:
 
 The script writes .artifacts/gemini-cli-win7-x64 and a zip archive. Use
 --skip-build when bundle/ already exists, or --skip-zip to leave only the
-unpacked directory. The script is designed to SHA-256-check downloads, but the
-Git and ripgrep hash values still require independent verification. See
-SOURCES.txt in the package for component provenance.
+unpacked directory. The script SHA-256-checks downloads against recorded
+values. Publisher metadata and independent archive verification are separate
+steps; see SOURCES.txt in the package for component provenance and limitations.
 
 The Node runtime is a community build from DeftKing/nodejs-win7, not an official
 Node.js release. Its license and third-party notices are included in

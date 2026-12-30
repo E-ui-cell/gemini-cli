@@ -38,6 +38,17 @@ describe('isWindows7', () => {
       release.mockRestore();
     }
   });
+
+  it('does not fail when the OS platform lookup is unavailable', () => {
+    const platform = vi.spyOn(os, 'platform').mockImplementation(() => {
+      throw new Error('platform is unavailable');
+    });
+    try {
+      expect(isWindows7()).toBe(false);
+    } finally {
+      platform.mockRestore();
+    }
+  });
 });
 
 describe('isWindows7CompatibilityEnabled', () => {
@@ -61,6 +72,17 @@ describe('isWindows7CompatibilityEnabled', () => {
     delete process.env[WINDOWS_7_COMPATIBILITY_ENV_VAR];
     vi.spyOn(os, 'platform').mockReturnValue('win32');
     vi.spyOn(os, 'release').mockReturnValue('6.1.7601');
+    expect(isWindows7CompatibilityEnabled()).toBe(true);
+  });
+
+  it('keeps the explicit override available when OS lookups fail', () => {
+    process.env[WINDOWS_7_COMPATIBILITY_ENV_VAR] = '1';
+    vi.spyOn(os, 'platform').mockImplementation(() => {
+      throw new Error('platform is unavailable');
+    });
+    vi.spyOn(os, 'release').mockImplementation(() => {
+      throw new Error('release is unavailable');
+    });
     expect(isWindows7CompatibilityEnabled()).toBe(true);
   });
 });

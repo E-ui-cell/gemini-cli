@@ -77,6 +77,14 @@ describe('compatibility', () => {
 
       expect(isWindows10()).toBe(false);
     });
+
+    it('should ignore an unavailable OS platform lookup', () => {
+      vi.mocked(os.platform).mockImplementation(() => {
+        throw new Error('platform is unavailable');
+      });
+
+      expect(isWindows10()).toBe(false);
+    });
   });
 
   describe('isJetBrainsTerminal', () => {

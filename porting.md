@@ -32,7 +32,32 @@ the detailed P0/P1/P2 checklist and acceptance criteria.
 
 **Status:** the Windows 7 work is a source patch plus package scaffolding, not
 an officially supported or hardware-validated release. No native Antigravity
-provider has been implemented.
+provider has been implemented. PR #1 was merged; later review and plan updates
+remain on this branch until they are separately merged.
+
+## Helium review triage
+
+The Helium audit is useful review input, not official documentation or verified
+ground truth. Its `D-01`–`D-08` and `U-01`–`U-09` themes remain triage items;
+external CVE, upstream-issue, Windows KB, and platform claims must be checked
+against primary sources or target tests before they become requirements. GitHub
+reports PR #1 as merged in merge commit `fe10d3b` (`ceccb8a` is the PR head);
+the follow-up ZIP/plan commits are not on `main`. See `TODO.md` F1–F8 for the
+detailed dispositions.
+
+Use three separate execution tracks:
+
+1. **Windows 7 MVP:** verify runtime and artifact provenance, ripgrep discovery
+   and trust checks, settings/environment precedence, credential threat model,
+   console/PowerShell behavior, PE imports and hashes, package contents, and
+   finally real Windows 7 behavior. Wine results are supplementary only.
+2. **Shell routing (optional):** benchmark the existing shells before changing
+   the default. Do not add an LLM-selectable shell enum or bypass confirmation,
+   parsing, sandbox, or target validation. Do not include pwsh in the Windows 7
+   scope until target support is proven.
+3. **Antigravity (separate):** confirm the endpoint contract and choose a
+   gateway, loopback adapter, or native provider outside the Windows 7 MVP. No
+   provider or proxy implementation is authorized by this documentation update.
 
 ## Current Windows 7 state
 
@@ -41,15 +66,24 @@ Implemented source safeguards:
 - Detect Windows NT 6.1 directly or through `GEMINI_CLI_WIN7=1`, with guarded OS
   release lookups.
 - Avoid native PTY/ConPTY and use `child_process` for shell execution.
-- Avoid native keytar and use encrypted file credential storage.
-- Skip automatic update checks and updates in compatibility mode.
+- Avoid native keytar and use encrypted file credential storage. The fallback
+  derives its AES key from hostname/username and a hardcoded application value;
+  it is not an OS keychain/DPAPI equivalent. Protect the profile and credential
+  file, and do not assume the requested file mode creates Windows ACL isolation.
+- Skip automatic update checks and update processes in compatibility mode, and
+  ignore update events and delayed update messages in that mode.
 - Preserve normal supervisor relaunch behavior without allowing recursive
   relaunch.
+- Review settings/environment precedence and existing shell defaults with
+  focused tests; no optional shell routing was added.
 - Provide portable-package launchers, terminal shims, verification, provenance,
   and license files under `scripts/win7/`.
 
 Relevant entry points:
 
+- `packages/cli/index.ts`
+- `scripts/start.js`
+- `scripts/win7-compatibility.js`
 - `packages/core/src/utils/windows7.ts`
 - `packages/cli/src/utils/windows7.ts`
 - `packages/core/src/utils/getPty.ts`
@@ -61,21 +95,29 @@ Relevant entry points:
 
 Not yet complete or proven:
 
-- Review the remaining restart/memory-argument path, especially
-  `getNodeMemoryArgs()` and preservation of `process.execArgv`.
+- Validate restart/memory arguments on normal Windows versions and real Windows
+  7; host relaunch tests pass, but target validation remains pending.
+- Complete independent archive-byte verification and resolve the recorded Node
+  advisory/release impact discrepancy under F1/A3. The metadata and Git LFS OID
+  are recorded, but the component archives were not independently re-hashed.
+- Test restricted and non-ASCII user accounts with the encrypted-file credential
+  fallback on a real Windows target (B3). The host-only fallback test uses
+  non-ASCII strings in a temporary path; it does not validate Windows accounts
+  or profile ACLs.
 - Run the package builder end to end and produce a verified archive.
-- Validate `verify.ps1` with PowerShell; only static checks are available here.
+- Validate `verify.ps1` with the intended PowerShell version; PowerShell 2.0
+  compatibility and OS/TLS prerequisites remain unverified here.
 - Test interactive restart, keyboard, mouse, resize, authentication, shell, Git,
   ripgrep, credentials, and model streaming on real Windows 7 hardware.
-- Verify Git and ripgrep download hashes; the pinned builder does not prove a
-  binary works on Windows 7.
+- Verify Git and ripgrep download hashes, and audit staged PE imports and
+  package contents. Wine results, if available, do not replace Windows 7 target
+  tests; the pinned builder does not prove a binary works on Windows 7.
 
-Focused host unit tests, static package checks, type checks, bundling, and
-version smoke tests have passed during development. A full core config suite
-attempt also timed out in initialization tests; the focused new tests pass, but
-that broader suite remains a validation limitation. These checks do **not**
-establish Windows 7 compatibility. `__COMPAT_LAYER=WIN7RTM` is not a valid
-substitute for target testing.
+Focused host unit tests, settings/environment and shell/credential checks,
+static package checks, type checks, bundling, and version smoke tests have
+passed during development. The full core config suite also passed: 14 files and
+511 tests. These checks do **not** establish Windows 7 compatibility.
+`__COMPAT_LAYER=WIN7RTM` is not a valid substitute for target testing.
 
 ## How the Pi Windows 7 port works
 
@@ -92,9 +134,184 @@ The port uses:
 - pinned compatible command-line tools such as ripgrep;
 - explicit exclusion of incompatible native dependencies.
 
-The builder pins Node `v22.23.2`, Git `v2.46.2.windows.1`, and ripgrep `14.1.0`.
+The builder pins Node `v22.24.0`, Git `v2.46.2.windows.1`, and ripgrep `14.1.0`.
 The community Node runtime is not an official Node.js release. Keep runtime
 versions, native dependencies, downloads, and provenance under review.
+
+Runtime provenance reviewed on 2026-12-29:
+
+- **Node.js v22.24.0:** the
+  [official security release](https://nodejs.org/en/blog/release/v22.24.0/) and
+  [December 2026 advisory](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
+  identify it as a security release. The
+  [community release](https://github.com/DeftKing/nodejs-win7/releases/tag/v22.24.0)
+  asset `node-v22.24.0-win-x64.7z` (API asset `880996326`, 23,305,005 bytes)
+  reports SHA-256
+  `fa6cba917363d52eb8cab37ac779c0c232817cb014ecb683849a2e1eb93a1f4a`, matching
+  `NODE_SHA256`. The GitHub release API reports that digest, and the
+  repository's Git LFS pointer (`12d4614010139873043dc0d05960be6c9df87e49`)
+  records the same OID and 23,305,005-byte size. The official Node.js release
+  source's SHASUMS instead lists
+  `07780d22875a0472c8be4bb26455ca4d8536d1375aa4936c3027d8626a625b0e` for its
+  `node-v22.24.0-win-x64.7z`; that is a different artifact from the community
+  Windows 7 archive. The community Windows 7 claim is not target validation, and
+  neither archive was downloaded and independently re-hashed.
+- **PortableGit v2.46.2.windows.1:** the
+  [release notes](https://github.com/git-for-windows/git/releases/tag/v2.46.2.windows.1)
+  list SHA-256
+  `58ae5c1a27d3f9ce8518c1a187860973cfa4dd604f518350e84f7baf418fc9fa` for
+  `PortableGit-2.46.2-64-bit.7z.exe` (API asset `194599372`, 61,723,136 bytes),
+  matching `GIT_SHA256`. The API digest is null and the archive was not
+  independently re-hashed.
+- **ripgrep 14.1.0:** the
+  [release](https://github.com/BurntSushi/ripgrep/releases/tag/14.1.0) and
+  [Windows checksum asset](https://github.com/BurntSushi/ripgrep/releases/download/14.1.0/ripgrep-14.1.0-x86_64-pc-windows-msvc.zip.sha256)
+  list SHA-256
+  `fe4f75edfaa50f0d4fecbf47696b7629f3449c9c2c5a4da828753139e5a2e203` for
+  `ripgrep-14.1.0-x86_64-pc-windows-msvc.zip` (API asset `144124466`, 2,020,417
+  bytes), matching `RG_SHA256`. The checksum asset was retrieved directly as
+  text on 2026-12-29; the archive was not independently re-hashed.
+  [Issue #2690](https://github.com/BurntSushi/ripgrep/issues/2690) is closed and
+  the release notes identify its memory-growth fix, so this is a fixed-bug
+  disposition rather than an open CVE claim.
+- **Tracked bundled ripgrep:** `packages/core/vendor/ripgrep/rg-win32-x64.exe`
+  has SHA-256
+  `5075519d24e22733aacdddd218c7023fc94c49150397e1eda5c4f6b866c3174e`, PE machine
+  `0x8664`, and embedded version 13.0.0. `scripts/download-ripgrep-binaries.ts`
+  identifies `microsoft/ripgrep-prebuilt` `v13.0.0-10`; byte-level comparison
+  with that release archive remains pending under F5/A2.
+- **License provenance:** `NODE-LICENSE.txt` matches the community release's
+  SHA-256 `c738ae413cf561f174e34f6961f8ca458aae2369a73640dda6234c629b98bcc4`.
+  `PI-WIN7-LICENSE.txt` has SHA-256
+  `0567286d50b2c4b4afae9b98caa0824e38e68ea3bb9382782232e0af372cd1ef` and a
+  trailing newline; the current upstream `main` license has SHA-256
+  `4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7` and no
+  trailing newline. The text is otherwise identical. Keep the exact source
+  revision review under A2/F5; do not silently normalize the packaged file.
+
+**F1 source/metadata review:** GitHub release APIs, the community Git LFS
+pointer, official Node.js release/advisory source files, the ripgrep checksum
+asset, and GitHub Advisory Database entry `GHSA-3479-wg9c-498m` were checked on
+2026-12-29. Exact metadata hashes and advisory dispositions are recorded below;
+no runtime pin was changed. F1 remains open because independent archive
+acquisition/re-hashing is incomplete and the CVE-2026-143936 impact discrepancy
+is unresolved. Windows 7 validation remains open under B3. These are metadata
+checks, not independent archive hashes or proof of Windows 7 compatibility.
+
+### December 2026 Node advisory disposition
+
+The
+[official December 2026 advisory](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
+and
+[official Node 22.24.0 release notes](https://nodejs.org/en/blog/release/v22.24.0/)
+were checked on 2026-12-29. The release notes list these fixes:
+
+- **High:** `CVE-2026-143941`, `CVE-2026-143942`, `CVE-2026-143943`, and
+  `CVE-2026-143948`.
+- **Medium:** `CVE-2026-143884`, `CVE-2026-143936`, `CVE-2026-143937`,
+  `CVE-2026-143938`, `CVE-2026-143940`, `CVE-2026-143947`, `CVE-2026-144275`,
+  `CVE-2026-144276`, `CVE-2026-144277`, and `CVE-2026-144283`.
+- **Low:** `CVE-2026-123873`.
+
+The advisory’s impact text for `CVE-2026-143936` names Node 26.x/24.x, and the
+[GitHub Advisory Database entry `GHSA-3479-wg9c-498m`](https://github.com/github/advisory-database/blob/main/advisories/unreviewed/2026/12/GHSA-3479-wg9c-498m/GHSA-3479-wg9c-498m.json)
+has the same impact statement, while the 22.24.0 release notes list that fix.
+The advisory also lists `CVE-2026-143946` as Node 26.x only and
+`CVE-2026-143949` as Node 26.x/24.x only; neither appears in the 22.24.0
+notable-fix list. This source discrepancy is recorded rather than resolved by
+assumption. The official and community Windows x64 archive hashes also differ,
+so these statements do not prove that the community archive contains the fixes;
+independent archive verification remains A3/F5.
+
+### Host verification recorded on 2026-12-29
+
+- Earlier focused core tests: **7 files, 530 passed, 2 skipped**. They cover
+  bundled native `rg.exe` selection, trusted system paths with spaces/non-ASCII
+  characters, direct argument spawning, and `GrepTool` fallback registration
+  when ripgrep is unavailable or rejected.
+- F2 host review added a real-filesystem development-layout resolver test. The
+  focused ripgrep/path/executable suites passed **3 files, 369 tests, 39
+  skipped**; core TypeScript and targeted ESLint checks also passed. The tracked
+  Linux x64 binary reports ripgrep **13.0.0 (rev `af6b6c543b`)** and has SHA-256
+  `7cdd80707c2841da469a64be650fcdbaa76c6c80aa9e8bd823eb96cafc39f827`. The
+  tracked Windows executable has SHA-256
+  `5075519d24e22733aacdddd218c7023fc94c49150397e1eda5c4f6b866c3174e`. These are
+  host/static results, not staged-package or Windows 7 execution.
+- Earlier focused CLI restart/update tests: **5 files, 97 passed**. The standard
+  Windows-mode case preserves `process.execArgv`, existing `NODE_OPTIONS`, and
+  script arguments; the existing child guard prevents recursive relaunch.
+  `gemini.test.tsx` also passed **49 tests with 1 skipped** when run with
+  `GEMINI_CLI_TRUST_WORKSPACE=true`.
+- A1 host review on 2026-12-29 passed **3 files, 88 tests, 1 skipped** for
+  process/relaunch/memory tests with `GEMINI_CLI_TRUST_WORKSPACE=true`; the full
+  script suite passed **20 files, 245 tests**. `scripts/start.js` now invokes
+  helper and child processes with `process.execPath` and direct argument arrays,
+  and `node scripts/start.js --version` returned the expected version. These
+  checks do not cover a real Windows restart or normal-Windows regression.
+- F3/F4 host review: package shim/launcher tests passed **2 files, 18 tests**;
+  CLI terminal capability, mouse, and theme tests passed **4 files, 81 tests**.
+  The verifier and documentation still explicitly mark PowerShell 2.0 support as
+  unverified. No Windows 7 console/mintty target, PowerShell runtime, or target
+  TLS diagnostics were available.
+- Earlier Windows 7 package tests: **10 passed**, including network-free
+  missing-download, hash-mismatch, and valid-cache checks of the builder's hash
+  function. The current package suite passes **15 tests**. A raw ripgrep asset
+  download attempt on 2026-12-29 failed after redirect to a release-assets host
+  outside the sandbox's allowed egress; the partial file was removed. This is
+  not independent archive-byte verification.
+- A2 host audit: focused PTY, keychain, and compatibility tests passed **4
+  files, 68 tests**. The current host bundle has **424 files**, zero symlinks,
+  and no standalone `.exe`, `.dll`, `.node`, `.wasm`, `.so`, or `.dylib` files.
+  Dynamic native loaders, embedded assets, and third-party clipboard/PowerShell
+  paths still require staged-package review.
+- Earlier broader config suites: core **14 files, 511 passed**; CLI **40 files,
+  1217 passed, 1 skipped** with `GEMINI_CLI_TRUST_WORKSPACE=true`.
+- Earlier host bundle inventory: **424 files, 52,001,723 bytes**, with no
+  standalone `.node`, `.exe`, `.dll`, `.wasm`, `.so`, or `.dylib` files. The
+  tree-sitter WASM payloads are embedded in JavaScript chunks. Static PE
+  inspection covered the tracked ripgrep executable and the two clipboardy
+  fallback executables; hashes and imports are recorded in the ignored local
+  report `.artifacts/reference/pe-audit.json`. An independent `objdump`/SHA-256
+  cross-check on 2026-12-29 verified all three entries (130, 128, and 105
+  imports). The clipboardy files are dependency fallbacks, not files in the
+  current host bundle. Their imports and the ripgrep imports still require
+  target review; no API compatibility or provenance conclusion is inferred from
+  the report. The bundle also contains third-party PowerShell code, including
+  `systeminformation`’s `Unrestricted` path; that path remains an F4/A2 review
+  item rather than an approved compatibility or security disposition.
+
+### Additional source hardening on 2026-12-29
+
+- Guarded Windows platform/release lookups and added regression coverage for
+  unavailable OS APIs and the explicit compatibility override.
+- Applied the compatibility environment in both the CLI entry point and the
+  development launcher before either path loads core-dependent subprocesses.
+- Isolated the mintty startup probe in a private temporary directory and added a
+  host handshake test with spaces and non-ASCII characters in package paths.
+- Expanded the staged-package checksum manifest, added checksum/path/native-file
+  and symlink checks, and made bundle asset copying materialize symlinks instead
+  of retaining build-host links. The builder now refuses bundle symlinks.
+- Latest focused host run after the launcher fix: core **6 files, 236 passed**;
+  CLI **3 files, 41 passed** with `GEMINI_CLI_TRUST_WORKSPACE=true`; script and
+  package tests **3 files, 19 passed**. Targeted ESLint and syntax checks passed
+  for the launcher and package checker.
+- Full workspace build and production bundle passed. Normal and explicit Windows
+  7 compatibility-environment `bundle/gemini.js --version` smoke tests both
+  returned `0.76.0-nightly.20261215.ga637190d5`.
+- Current host bundle inventory: **424 files, 52,002,113 bytes**, with **zero
+  symlinks** and no standalone `.node`, `.exe`, `.dll`, `.wasm`, `.so`, or
+  `.dylib` files. This is a host inventory, not a staged-package or target
+  compatibility result.
+
+These are host tests and static inspections only. F2, F3, F4, and A1 remain open
+because staged-package execution, target console/PowerShell/TLS validation, and
+normal-Windows regression checks are not complete. No portable package was built
+or staged in this pass, and no Windows 7 binary or target behavior was executed
+or validated. The bundle still contains third-party clipboard/PowerShell code,
+including an existing `-ExecutionPolicy Bypass` argument and references to
+clipboard fallback executables that are not present in the bundle. That path was
+not introduced or changed here and remains an A2/F5 review item; dynamic native
+module loaders and embedded assets also require staged-package review.
 
 ## Windows 7 implementation plan
 
@@ -159,9 +376,45 @@ or an equivalent legacy environment remains a release gate.
 
 ### 7. Control updates and security
 
-Keep automatic updates disabled in compatibility mode. Rebuild and revalidate
-the whole package for updates. State that Windows 7 no longer receives security
-updates and that the runtime is a community build.
+#### Automatic updates and reviewed rebuilds
+
+Keep automatic updates disabled in compatibility mode. `checkForUpdates()`
+returns before package/version lookup, `handleAutoUpdate()` returns before
+emitting update events or spawning an update process, and `setUpdateHandler()`
+also ignores update events and delayed messages while compatibility mode is
+active. The `enableAutoUpdateNotification` setting is checked before sandbox
+update notices.
+
+For an update, review source and dependency changes, rebuild the complete
+JavaScript bundle and portable package, verify pinned component hashes and
+provenance, and rerun host and real Windows 7 validation. Do not use
+`npm update`, a self-update command, or a newly downloaded runtime as an
+unreviewed security fix. A reviewed rebuild is required for changes; it does not
+itself supply security fixes or prove compatibility.
+
+#### Encrypted-file credentials are not DPAPI
+
+`KeychainService` skips native keytar when compatibility mode or
+`GEMINI_FORCE_FILE_STORAGE=true` is active and uses the existing `FileKeychain`
+at `.gemini/gemini-credentials.json` in the Gemini home directory. It encrypts
+the credential JSON with AES-256-GCM, a random 12-byte IV, and a 16-byte
+authentication tag.
+
+This is **not an OS keychain/DPAPI guarantee**. The AES key is derived with
+`scryptSync` from the hardcoded application value `gemini-cli-oauth` and a salt
+containing the hostname and username. Those public/predictable values and the
+hardcoded application value do not provide a secret-key boundary against an
+attacker who can read the profile and obtain the host/user values. The fallback
+does not itself apply DPAPI or OS-keychain ACL/prompt protections; inherited
+profile ACLs still matter. Requested directory mode `0700` and file mode `0600`
+are POSIX requests and do not create Windows ACL isolation. Protect the profile
+and credential file, and rotate credentials if exposure is suspected.
+
+The host fallback test covers selection, encrypted round-trip storage, listing,
+and deletion with non-ASCII service/account strings in a temporary directory.
+Restricted and non-ASCII Windows account behavior, profile ACLs, and real
+credential use remain **B3** target tests; they are not passed by that host
+test.
 
 ## Node, sandbox, and security controls
 
@@ -220,10 +473,13 @@ The new `tools.googleSearch` boolean setting defaults to `true` to preserve
 existing behavior. Setting it to `false` adds `google_web_search` to the core
 excluded-tool set, hides the tool, and removes `googleSearch` and
 `googleSearchRetrieval` declarations from resolved model configurations while
-preserving unrelated tools. A direct invocation of a stale search tool also
-returns without making a model request. Setting it back to `true` restores the
-tool and model declarations unless another exclusion still applies. This setting
-does not implement an Antigravity provider or automatic chat-level grounding.
+preserving unrelated tools. The separate `web_fetch`/`urlContext` path is not
+disabled. Filtering applies to resolved default and custom model configuration;
+it is not a native-provider capability gate. A direct invocation of a stale
+search tool also returns without making a model request. Setting it back to
+`true` restores the tool and model declarations unless another exclusion still
+applies. This setting does not implement an Antigravity provider or automatic
+chat-level grounding.
 
 The reference agents show why provider behavior must be explicit:
 
@@ -247,11 +503,11 @@ Relevant current files: `packages/core/src/tools/web-search.ts`,
 `packages/core/src/core/client.ts`. Provider contract and mocked grounding tests
 remain required before any authorized live request.
 
-## Windows 7 shell routing: reviewed draft
+## Windows 7 shell routing: optional separate track
 
 The draft proposes a single shell enum, a new dispatcher, and model-directed
-shell selection. It is a useful starting point, but it should **not** be applied
-verbatim.
+shell selection. It is not part of the initial Windows 7 MVP and should **not**
+be applied verbatim. Benchmark the existing shells before changing the default.
 
 ### Current code facts
 
@@ -338,6 +594,12 @@ provider code. It must identify:
 Never put API keys, OAuth tokens, or other credentials in chat, documentation,
 URLs, logs, or tests.
 
+A separate loopback adapter is another option to evaluate if isolation is more
+important than a core provider change. It is **not an approved decision or an
+implementation**. Any adapter must preserve endpoint validation, authentication,
+streaming, search-only behavior, and credential redaction, and must be reviewed
+separately from the Windows 7 MVP.
+
 ### If the endpoint speaks the Gemini API
 
 Reuse the existing `GATEWAY` and `GoogleGenAI` path. Do not add another
@@ -371,15 +633,18 @@ Reuse the existing `GATEWAY` and `GoogleGenAI` path. Do not add another
 
 ## Immediate next actions
 
-1. Identify the supplied Antigravity endpoint and choose **Gemini-compatible
-   gateway** or **native Antigravity provider** based on its actual protocol.
-2. If it is gateway-compatible, use the existing gateway path and add
-   tests/docs.
-3. If it is native, wait for the protocol details before changing authentication
-   or request code.
-4. Keep Windows 7 work independently testable: finish the
-   relaunch/memory-argument review, build the package, and obtain real Windows 7
-   interactive validation.
+1. Verify the review’s external claims against primary sources before changing
+   runtime pins or security behavior.
+2. Finish the Windows 7 MVP verification track: ripgrep discovery/trust, console
+   and PowerShell behavior, PE imports/hashes, package contents, and real
+   Windows 7 interactive validation.
+3. Keep shell routing optional and benchmark the existing shells before changing
+   the default.
+4. For Antigravity, identify the supplied endpoint and choose **gateway,
+   loopback adapter, or native provider** separately from the Windows 7 work.
+   Wait for the protocol details before changing authentication or request code.
+5. Regenerate the review ZIP after the papers are updated and keep later branch
+   commits distinct from the already-merged PR #1.
 
 ## Appended source review: gemma and agy-open-astra (2026-12-29)
 

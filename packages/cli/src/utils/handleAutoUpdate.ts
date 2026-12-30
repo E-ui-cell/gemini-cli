@@ -103,14 +103,14 @@ export function handleAutoUpdate(
     return;
   }
 
+  if (!settings.merged.general.enableAutoUpdateNotification) {
+    return;
+  }
+
   if (isSandboxEnabled) {
     updateEventEmitter.emit('update-info', {
       message: `${info.message}\nAutomatic update is not available in sandbox mode.`,
     });
-    return;
-  }
-
-  if (!settings.merged.general.enableAutoUpdateNotification) {
     return;
   }
 
@@ -246,10 +246,15 @@ export function setUpdateHandler(
   setUpdateInfo: (info: UpdateObject | null) => void,
 ) {
   let successfullyInstalled = false;
+  // Keep the shared event boundary closed in compatibility mode, including
+  // when a delayed message is due after the mode has been enabled.
+  const isUpdateDisabled = () => isWindows7CompatibilityEnabled();
   const handleUpdateReceived = (info: UpdateObject) => {
+    if (isUpdateDisabled()) return;
     setUpdateInfo(info);
     const savedMessage = info.message;
     setTimeout(() => {
+      if (isUpdateDisabled()) return;
       if (!successfullyInstalled) {
         addItem(
           {
@@ -264,6 +269,7 @@ export function setUpdateHandler(
   };
 
   const handleUpdateFailed = (data?: { message: string }) => {
+    if (isUpdateDisabled()) return;
     setUpdateInfo(null);
     addItem(
       {
@@ -277,6 +283,7 @@ export function setUpdateHandler(
   };
 
   const handleUpdateSuccess = () => {
+    if (isUpdateDisabled()) return;
     successfullyInstalled = true;
     setUpdateInfo(null);
     addItem(
@@ -289,6 +296,7 @@ export function setUpdateHandler(
   };
 
   const handleUpdateInfo = (data: { message: string }) => {
+    if (isUpdateDisabled()) return;
     addItem(
       {
         type: MessageType.INFO,

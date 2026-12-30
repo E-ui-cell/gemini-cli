@@ -4,10 +4,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+// Import the utility submodule rather than the core root barrel so this check
+// does not evaluate the rest of core before safeguards are applied.
 import {
   isWindows7CompatibilityEnabled,
   WINDOWS_7_COMPATIBILITY_ENV_VAR,
-} from '@google/gemini-cli-core';
+} from '@google/gemini-cli-core/dist/src/utils/windows7.js';
 
 /**
  * Applies process-wide safeguards before the CLI supervisor or any native

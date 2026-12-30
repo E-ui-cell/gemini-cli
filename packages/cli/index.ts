@@ -11,14 +11,6 @@ import { realpath } from 'node:fs/promises';
 import os from 'node:os';
 import { isAbsolute, resolve } from 'node:path';
 import v8 from 'node:v8';
-import {
-  RELAUNCH_EXIT_CODE,
-  getSpawnConfig,
-  getScriptArgs,
-  isSeaEnvironment,
-  setupSignalForwarding,
-  handleChildProcessClose,
-} from './src/utils/processUtils.js';
 import { applyWindows7Compatibility } from './src/utils/windows7.js';
 
 // Apply legacy-Windows safeguards before starting the supervisor or loading
@@ -62,6 +54,18 @@ async function getMemoryNodeArgs(): Promise<string[]> {
 }
 
 async function run() {
+  // Keep the supervisor and its core-dependent cleanup/update imports behind
+  // the compatibility initialization above. Static imports would evaluate them
+  // before applyWindows7Compatibility() could set the safeguards.
+  const {
+    RELAUNCH_EXIT_CODE,
+    getSpawnConfig,
+    getScriptArgs,
+    isSeaEnvironment,
+    setupSignalForwarding,
+    handleChildProcessClose,
+  } = await import('./src/utils/processUtils.js');
+
   if (!process.env['GEMINI_CLI_NO_RELAUNCH'] && !process.env['SANDBOX']) {
     // --- Lightweight Parent Process / Daemon ---
     // We avoid importing heavy dependencies here to save ~1.5s of startup time.

@@ -181,6 +181,8 @@ function formatType(definition: SettingDefinition): string {
       return 'string | string[]';
     case 'BooleanOrString':
       return 'boolean | string';
+    case 'BooleanOrStringOrObject':
+      return 'boolean | string | object';
     default:
       return definition.type;
   }

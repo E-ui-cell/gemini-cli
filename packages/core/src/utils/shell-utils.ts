@@ -110,7 +110,10 @@ function isExecutable(filePath: string): boolean {
   }
 }
 
-export function resolveExecutable(exe: string): string | undefined {
+export function resolveExecutable(
+  exe: string,
+  extensions?: string[],
+): string | undefined {
   if (path.isAbsolute(exe)) {
     return isExecutable(exe) ? exe : undefined;
   }
@@ -118,10 +121,11 @@ export function resolveExecutable(exe: string): string | undefined {
   if (!pathEnv) {
     return undefined;
   }
-  const extensions =
-    os.platform() === 'win32' ? ['.exe', '.cmd', '.bat', ''] : [''];
+  const resolvedExtensions =
+    extensions ??
+    (os.platform() === 'win32' ? ['.exe', '.cmd', '.bat', ''] : ['']);
   for (const dir of pathEnv.split(path.delimiter)) {
-    for (const ext of extensions) {
+    for (const ext of resolvedExtensions) {
       const fullPath = path.join(dir, exe + ext);
       if (isExecutable(fullPath)) {
         return fullPath;

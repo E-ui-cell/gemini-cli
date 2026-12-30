@@ -251,6 +251,25 @@ describe('RipGrepTool', () => {
   });
 
   describe('execute', () => {
+    it('passes executable and search paths with spaces and non-ASCII characters as separate arguments', async () => {
+      const rgPath = '/mock tools/ripgrep-λ/rg.exe';
+      const searchDir = path.join(tempRootDir, 'directory with spaces-λ');
+      await fs.mkdir(searchDir);
+      vi.mocked(mockConfig.getRipgrepPath).mockResolvedValue(rgPath);
+
+      const invocation = grepTool.build({
+        pattern: 'hello',
+        dir_path: searchDir,
+      });
+      await invocation.execute({ abortSignal });
+
+      expect(mockSpawn).toHaveBeenCalledWith(
+        rgPath,
+        expect.arrayContaining([searchDir]),
+        expect.objectContaining({ windowsHide: true }),
+      );
+    });
+
     it('should find matches for a simple pattern in all files', async () => {
       mockSpawn.mockImplementation(
         createMockSpawn({
@@ -1936,6 +1955,23 @@ describe('resolveRipgrepPath', () => {
         vi.stubEnv('ProgramFiles(x86)', 'C:\\Program Files (x86)');
       });
 
+      it('prefers the bundled native rg.exe without consulting PATH', async () => {
+        const bundledPath = path.resolve(
+          __dirname,
+          'vendor/ripgrep',
+          'rg-win32-x64.exe',
+        );
+        vi.mocked(fileExists).mockImplementation(
+          async (checkPath) => checkPath === bundledPath,
+        );
+        vi.mocked(resolveExecutable).mockClear();
+
+        const resolvedPath = await resolveRipgrepPath();
+
+        expect(resolvedPath).toBe(bundledPath);
+        expect(resolveExecutable).not.toHaveBeenCalled();
+      });
+
       it('should fall back to system PATH if system is trusted on Windows', async () => {
         vi.mocked(fileExists).mockResolvedValue(false);
         vi.mocked(resolveExecutable).mockReturnValue(
@@ -1947,7 +1983,18 @@ describe('resolveRipgrepPath', () => {
 
         const resolvedPath = await resolveRipgrepPath();
         expect(resolvedPath).toBe('C:\\Windows\\System32\\rg.exe');
-        expect(resolveExecutable).toHaveBeenCalledWith('rg');
+        expect(resolveExecutable).toHaveBeenCalledWith('rg.exe', ['']);
+      });
+
+      it('should preserve trusted Windows paths with spaces and non-ASCII characters', async () => {
+        const trustedPath = 'C:\\Program Files\\Ripgrep Tools\\rg-λ.exe';
+        vi.mocked(fileExists).mockResolvedValue(false);
+        vi.mocked(resolveExecutable).mockReturnValue(trustedPath);
+        vi.mocked(resolveToRealPath).mockReturnValue(trustedPath);
+
+        const resolvedPath = await resolveRipgrepPath();
+        expect(resolvedPath).toBe(trustedPath);
+        expect(resolveExecutable).toHaveBeenCalledWith('rg.exe', ['']);
       });
 
       it('should reject system PATH if it is untrusted on Windows', async () => {
@@ -1997,5 +2044,34 @@ describe('resolveRipgrepPath', () => {
         expect(resolvedPath).toBeNull();
       });
     });
+  });
+
+  describe('bundled binary filesystem resolution', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.mocked(fileExists).mockReset();
+      vi.mocked(resolveExecutable).mockReset();
+    });
+
+    it.runIf(process.platform === 'linux' && process.arch === 'x64')(
+      'resolves the tracked ripgrep binary from the development layout',
+      async () => {
+        const actualFileUtils = await vi.importActual<
+          typeof import('../utils/fileUtils.js')
+        >('../utils/fileUtils.js');
+        vi.mocked(fileExists).mockImplementation(actualFileUtils.fileExists);
+        vi.mocked(resolveExecutable).mockClear();
+        vi.spyOn(os, 'platform').mockReturnValue('linux');
+        vi.spyOn(os, 'arch').mockReturnValue('x64');
+
+        const bundledPath = path.resolve(
+          __dirname,
+          '../../vendor/ripgrep/rg-linux-x64',
+        );
+        expect(await actualFileUtils.fileExists(bundledPath)).toBe(true);
+        await expect(resolveRipgrepPath()).resolves.toBe(bundledPath);
+        expect(resolveExecutable).not.toHaveBeenCalled();
+      },
+    );
   });
 });

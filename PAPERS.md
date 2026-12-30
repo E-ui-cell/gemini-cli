@@ -12,6 +12,46 @@ third-party repositories are implementation references only. Neither source
 proves Windows 7 compatibility or current Antigravity account access. No live
 Antigravity requests were made during the source review.
 
+## Review status and evidence policy
+
+- GitHub reports PR #1 as **merged** in merge commit `fe10d3b` (`ceccb8a` is the
+  PR head). Later documentation and archive commits are on
+  `arena/2a4dc640-gemini-cli` and are not on `main`.
+- The supplied Helium review’s `D-01`–`D-08` and `U-01`–`U-09` themes are triage
+  input, not independent evidence. External CVE, upstream-issue, OS/KB, and
+  platform claims remain pending primary-source or target-environment
+  verification.
+- [`TODO.md`](TODO.md) records the F1–F8 dispositions and acceptance criteria.
+  Windows 7 MVP, optional shell routing, and Antigravity are separate tracks;
+  one track’s gate does not automatically block another.
+- No provider, proxy, or live Antigravity integration is approved by this
+  documentation update.
+
+## Runtime provenance sources reviewed on 2026-12-29
+
+- [Official Node 22.24.0 security release](https://nodejs.org/en/blog/release/v22.24.0/)
+  and
+  [December 2026 advisory](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)
+- [GitHub Advisory Database `GHSA-3479-wg9c-498m`](https://github.com/github/advisory-database/blob/main/advisories/unreviewed/2026/12/GHSA-3479-wg9c-498m/GHSA-3479-wg9c-498m.json)
+  (alias `CVE-2026-143936`)
+- [Community Node v22.24.0 release](https://github.com/DeftKing/nodejs-win7/releases/tag/v22.24.0)
+- [PortableGit v2.46.2.windows.1 release notes](https://github.com/git-for-windows/git/releases/tag/v2.46.2.windows.1)
+- [ripgrep 14.1.0 release](https://github.com/BurntSushi/ripgrep/releases/tag/14.1.0)
+  and its
+  [Windows checksum asset](https://github.com/BurntSushi/ripgrep/releases/download/14.1.0/ripgrep-14.1.0-x86_64-pc-windows-msvc.zip.sha256)
+- [ripgrep issue #2690](https://github.com/BurntSushi/ripgrep/issues/2690),
+  closed as completed and addressed by the 14.1.0 release notes
+
+The metadata hashes agree with the builder pins, but the component archives were
+not independently downloaded and re-hashed. The official Node.js SHASUMS and
+community Windows 7 archive have different hashes, so metadata agreement does
+not prove identical bytes or fix level. The Node advisory/GHSA and 22.24.0
+release notes disagree about the Node 22.x impact of CVE-2026-143936; that
+discrepancy and the complete advisory disposition are recorded in
+[`porting.md`](porting.md). The Pi license trailing-newline/hash mismatch is
+also recorded there for A2/F5 review. These sources do not establish Windows 7
+compatibility.
+
 ## Windows 7 and the Pi port
 
 - [Pi Windows 7 notes](https://github.com/misakano7545/pi-win7/blob/main/.pi/skills/win7.md)
