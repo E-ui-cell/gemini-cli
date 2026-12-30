@@ -465,6 +465,10 @@ optional E6 item remains part of the separate shell-routing track.
   - Acceptance: all target-machine checks pass, or limitations are documented
     and explicitly accepted. Modern Windows CI and compatibility-layer settings
     are not sufficient evidence.
+  - First user smoke attempt on 2026-12-30: Pi-win7 Node v22.23.2 stopped during
+    startup because `os.hostname()` returned `ENOSYS` in the footer. The footer
+    and encrypted-file keychain now fall back to Windows `COMPUTERNAME`; this
+    host-side fix is pushed on branch `test`, but must be retested on the target.
 
 - [ ] **P0 · E6. Validate every available shell on Windows 7, if this track is
       approved**

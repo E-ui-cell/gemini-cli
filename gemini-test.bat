@@ -68,23 +68,27 @@ if not defined GIT_ROOT (
   )
 )
 
-if not exist "%SOURCE_ROOT%\bundle\gemini.js" (
-  echo [BUILD] No bundle found. Installing locked dependencies and building...
+set "NEED_BUILD=0"
+if not exist "%SOURCE_ROOT%\bundle\gemini.js" set "NEED_BUILD=1"
+if "%GEMINI_TEST_REBUILD%"=="1" set "NEED_BUILD=1"
+
+if "%NEED_BUILD%"=="1" (
+  echo [BUILD] Installing locked dependencies and building the CLI bundle...
   cd /d "%SOURCE_ROOT%"
 
   set "NPM_CMD=%PI_ROOT%\node\npm.cmd"
   if exist "%NPM_CMD%" (
     "%NPM_CMD%" ci --ignore-scripts --no-audit --no-fund
-    if errorlevel 1 exit /b %ERRORLEVEL%
+    if errorlevel 1 exit /b !ERRORLEVEL!
     "%NPM_CMD%" run bundle
   ) else (
     set "NPM_CLI=%PI_ROOT%\node\node_modules\npm\bin\npm-cli.js"
     if not exist "!NPM_CLI!" set "NPM_CLI=%PI_ROOT%\node\npm-cli.js"
     "%NODE_EXE%" "!NPM_CLI!" ci --ignore-scripts --no-audit --no-fund
-    if errorlevel 1 exit /b %ERRORLEVEL%
+    if errorlevel 1 exit /b !ERRORLEVEL!
     "%NODE_EXE%" "!NPM_CLI!" run bundle
   )
-  if errorlevel 1 exit /b %ERRORLEVEL%
+  if errorlevel 1 exit /b !ERRORLEVEL!
 )
 
 if not exist "%SOURCE_ROOT%\bundle\gemini.js" (

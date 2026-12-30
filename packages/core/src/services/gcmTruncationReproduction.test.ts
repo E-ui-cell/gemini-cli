@@ -11,6 +11,20 @@ import * as os from 'node:os';
 import * as crypto from 'node:crypto';
 import { FileKeychain } from './fileKeychain.js';
 
+const mockHostnameFailure = vi.hoisted(() => ({ enabled: false }));
+vi.mock('node:os', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:os')>();
+  return {
+    ...actual,
+    hostname: () => {
+      if (mockHostnameFailure.enabled) {
+        throw new Error('ENOSYS');
+      }
+      return actual.hostname();
+    },
+  };
+});
+
 describe('AES-GCM Tag Length Verification', () => {
   let tempDir: string;
 
@@ -21,9 +35,21 @@ describe('AES-GCM Tag Length Verification', () => {
   });
 
   afterEach(async () => {
+    mockHostnameFailure.enabled = false;
     vi.unstubAllEnvs();
     // Clean up the temporary directory
     await fs.rm(tempDir, { recursive: true, force: true });
+  });
+
+  it('uses Windows environment identity when hostname lookup is unsupported', async () => {
+    vi.stubEnv('COMPUTERNAME', 'WIN7-TEST');
+    mockHostnameFailure.enabled = true;
+
+    const keychain = new FileKeychain();
+    await keychain.setPassword('test-service', 'test-account', 'test-password');
+    await expect(
+      keychain.getPassword('test-service', 'test-account'),
+    ).resolves.toBe('test-password');
   });
 
   it('should use a secure 128-bit (16-byte) AES-GCM authentication tag and standard 12-byte IV', async () => {

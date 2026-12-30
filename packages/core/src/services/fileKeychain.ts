@@ -22,7 +22,22 @@ export class FileKeychain implements Keychain {
   }
 
   private deriveEncryptionKey(): Buffer {
-    const salt = `${os.hostname()}-${os.userInfo().username}-gemini-cli`;
+    let hostname: string;
+    try {
+      hostname = os.hostname();
+    } catch {
+      hostname = process.env['COMPUTERNAME'] || 'unknown-host';
+    }
+
+    let username: string;
+    try {
+      username = os.userInfo().username;
+    } catch {
+      username =
+        process.env['USERNAME'] || process.env['USER'] || 'unknown-user';
+    }
+
+    const salt = `${hostname}-${username}-gemini-cli`;
     return crypto.scryptSync('gemini-cli-oauth', salt, 32);
   }
 

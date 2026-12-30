@@ -36,7 +36,13 @@ import {
 } from '../../config/footerItems.js';
 import { isDevelopment } from '../../utils/installationInfo.js';
 
-const HOSTNAME = os.hostname();
+const HOSTNAME = (() => {
+  try {
+    return os.hostname();
+  } catch {
+    return process.env['COMPUTERNAME'] || 'unknown-host';
+  }
+})();
 
 interface CwdIndicatorProps {
   targetDir: string;
