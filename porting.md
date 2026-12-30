@@ -671,6 +671,37 @@ on Windows 7. Remaining gates are authoritative contract review, search retest,
 and broader Windows 7 validation. These results do not establish a production
 contract.
 
+### 2026-12-30 account-restriction handoff
+
+The Pi-win7 report showed two distinct outbound services. Requests to
+`daily-cloudcode-pa.googleapis.com/v1internal` are the experimental Antigravity
+provider's model traffic; the inspected request headers include a bearer token
+(redacted in the report), `Client-Metadata` identifying `ANTIGRAVITY`,
+`User-Agent: antigravity`, and
+`X-Goog-Api-Client: google-cloud-sdk vscode_cloudshelleditor/0.1`. Its JSON
+envelope contains the model, project, request ID, and converted prompt,
+system-instruction, and tool fields. The CLI's `countTokens` call is also on
+this provider path.
+
+The separate `play.googleapis.com/log` request shown in DevTools is Gemini CLI's
+Clearcut usage-statistics logger, not an Antigravity model request. The setting
+`privacy.usageStatisticsEnabled` defaults to true; its prompt event records
+prompt length, not prompt text. OpenTelemetry telemetry is a separate feature
+and defaults to disabled. The usage-statistics setting can be turned off and
+takes effect after restarting the CLI.
+
+Observed sequence: a 401 `UNAUTHENTICATED` on Antigravity `countTokens` and
+streaming was followed by successful ordinary chat after restarting the CLI.
+Later, a 403 with `PERMISSION_DENIED` / `TOS_VIOLATION` stated that the service
+was disabled for the account. The same token reportedly worked in Gemma for
+months. These facts do not establish why Google restricted the account, whether
+the API-key experiment contributed, or whether request payload or telemetry
+caused it. Do not claim causation, tracking-based enforcement, or a protocol
+violation without evidence from Google. Any issue report should describe the
+observed request headers/payload shape and error sequence as observations,
+redact credentials and prompt contents, and distinguish the two outbound
+services. Do not retry with alternate credentials to bypass the restriction.
+
 ## Immediate next actions
 
 1. Verify the review’s external claims against primary sources before changing

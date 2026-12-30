@@ -25,6 +25,15 @@ The Helium review is triage input, not verified ground truth. External CVE,
 upstream-issue, OS/KB, and platform claims require primary-source or target
 environment verification before implementation.
 
+**Account-restriction handoff (2026-12-30):** The user observed an Antigravity
+`countTokens`/streaming 401, then ordinary chat worked after a CLI restart,
+followed later by an account-level 403 `TOS_VIOLATION`. Source review found that
+Antigravity RPC traffic and Clearcut usage statistics are separate outbound
+paths; neither source evidence nor the observed sequence proves what caused
+Google's restriction. Do not infer causation or suggest alternate credentials to
+bypass it. Full evidence and safe-reporting notes are in
+[`porting.md`](porting.md#2026-12-30-account-restriction-handoff).
+
 The 2026-12-29 review completed F6, F7, D1, D2, and D3. The Antigravity mocked
 contract-test item C4 is also complete. On 2026-12-30, the shell decision and
 resolver items E1/E2 were completed in the working tree; Antigravity model-list
