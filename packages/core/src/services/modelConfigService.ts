@@ -48,6 +48,8 @@ export interface ModelConfig {
 }
 
 export interface ModelConfigOverride {
+  /** Re-registering the same ID replaces its runtime override. */
+  id?: string;
   match: {
     model?: string; // Can be a model name or an alias
     overrideScope?: string;
@@ -395,7 +397,25 @@ export class ModelConfigService {
   }
 
   registerRuntimeModelOverride(override: ModelConfigOverride): void {
+    if (override.id) {
+      const existingIndex = this.runtimeOverrides.findIndex(
+        (runtimeOverride) => runtimeOverride.id === override.id,
+      );
+      if (existingIndex >= 0) {
+        this.runtimeOverrides[existingIndex] = override;
+        return;
+      }
+    }
     this.runtimeOverrides.push(override);
+  }
+
+  clearRuntimeModelOverride(id: string): void {
+    const index = this.runtimeOverrides.findIndex(
+      (override) => override.id === id,
+    );
+    if (index >= 0) {
+      this.runtimeOverrides.splice(index, 1);
+    }
   }
 
   clearRuntimeOverrides(): void {

@@ -37,12 +37,14 @@ the detailed P0/P1/P2 checklist and acceptance criteria.
 an officially supported or hardware-validated release. The user has run Gemini
 CLI on Pi-win7: it launched, authenticated, and answered ordinary prompts, but
 GoogleSearch returned no information before the search fix. The current working
-tree includes shell selection, Antigravity model-list wiring, and an initial
-search-mode fix with host contract tests; that fix awaits target retest. There
-is no generated Win7 package committed or staged in this checkout. Authoritative
-provider-contract review, grounding behavior, and full target validation remain
-open. PR #1 and follow-up PR #2 were merged; PR #2's merge commit is
-`80939c648ff32b230d8cb7ca719ec9714efad52b`. Remaining gates are in `TODO.md`.
+tree includes shell selection, Antigravity model-list wiring, an initial
+search-mode fix with host contract tests, and a per-session `/thinking` command
+for supported Gemini 2.5/3 Antigravity models. The search fix awaits target
+retest. There is no generated Win7 package committed or staged in this checkout.
+Authoritative provider-contract review, grounding behavior, and full target
+validation remain open. PR #1 and follow-up PR #2 were merged; PR #2's merge
+commit is `80939c648ff32b230d8cb7ca719ec9714efad52b`. Remaining gates are in
+`TODO.md`.
 
 ## Helium review triage
 

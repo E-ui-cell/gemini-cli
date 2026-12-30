@@ -313,6 +313,9 @@ are stable labels: execute C6/C7 before the C5 integration gate.
   - For a native provider, cover project discovery, model cataloging, unary and
     SSE generation, cancellation, response conversion, errors, and credential
     redaction.
+  - The per-session `/thinking low|high|default` command now sets Gemini 3
+    `thinkingLevel` or Gemini 2.5 `thinkingBudget` for the selected Antigravity
+    model; `default` removes the session override.
   - Do not copy embedded OAuth client values or plain JSON token storage from
     the third-party references.
 

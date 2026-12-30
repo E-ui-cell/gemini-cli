@@ -5,6 +5,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { ThinkingLevel } from '@google/genai';
 import { DEFAULT_MODEL_CONFIGS } from '../config/defaultModelConfigs.js';
 import {
   ModelConfigService,
@@ -692,6 +693,40 @@ describe('ModelConfigService', () => {
       expect(
         service.getResolvedConfig({ model: 'gemini-pro' }).generateContentConfig
           .temperature,
+      ).toBeUndefined();
+    });
+
+    it('should replace or clear an individually identified runtime override', () => {
+      const service = new ModelConfigService({ aliases: {}, overrides: [] });
+      service.registerRuntimeModelOverride({
+        id: 'session-thinking:gemini-3-pro',
+        match: { model: 'gemini-3-pro' },
+        modelConfig: {
+          generateContentConfig: {
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          },
+        },
+      });
+      service.registerRuntimeModelOverride({
+        id: 'session-thinking:gemini-3-pro',
+        match: { model: 'gemini-3-pro' },
+        modelConfig: {
+          generateContentConfig: {
+            thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+          },
+        },
+      });
+
+      expect(
+        service.getResolvedConfig({ model: 'gemini-3-pro' })
+          .generateContentConfig.thinkingConfig,
+      ).toEqual({ thinkingLevel: ThinkingLevel.HIGH });
+
+      service.clearRuntimeModelOverride('session-thinking:gemini-3-pro');
+
+      expect(
+        service.getResolvedConfig({ model: 'gemini-3-pro' })
+          .generateContentConfig.thinkingConfig,
       ).toBeUndefined();
     });
   });

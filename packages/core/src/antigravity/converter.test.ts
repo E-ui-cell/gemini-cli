@@ -5,7 +5,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { GenerateContentParameters, Part } from '@google/genai';
+import {
+  ThinkingLevel,
+  type GenerateContentParameters,
+  type Part,
+} from '@google/genai';
 import {
   fromAntigravityEnvelope,
   mergeAntigravityFunctionCallParts,
@@ -62,6 +66,26 @@ describe('Antigravity converter', () => {
     );
 
     expect(envelope.model).toBe('fake-alias');
+  });
+
+  it('preserves reasoning effort in the Antigravity request config', () => {
+    const envelope = toAntigravityGenerateContentRequest(
+      {
+        ...request,
+        config: {
+          ...request.config,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+        },
+      },
+      'fake-project',
+      'fake-request-id',
+    );
+
+    expect(envelope.request).toMatchObject({
+      generationConfig: {
+        thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+      },
+    });
   });
 
   it('converts wrapped and top-level generation responses', () => {
