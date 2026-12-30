@@ -26,21 +26,22 @@ the detailed P0/P1/P2 checklist and acceptance criteria.
 - A user-configurable shell selector for auto, PowerShell, cmd, and Git Bash.
   The model cannot select the shell, and `auto` keeps the existing default.
 - Antigravity account model discovery connected to the CLI picker and
-  `/model set`, using the existing local token-file path without adding login
-  or refresh behavior.
+  `/model set`, using the existing local token-file path without adding login or
+  refresh behavior.
 - Ship Windows 7 portable settings with both sandbox modes disabled and provide
   an explicit Google Search grounding toggle.
 - Design native Antigravity grounding as a high-priority provider feature, with
   a safe enable/disable control and contract tests.
 
 **Status:** the Windows 7 work is a source patch plus package scaffolding, not
-an officially supported or hardware-validated release. The current uncommitted
-working tree also contains shell selection and Antigravity model-list wiring.
-Host tests and typechecks pass, but there is no generated Win7 package in this
-checkout and no Windows 7 or live Antigravity request has been tested. The
-native provider's authoritative contract, integration-path decision, native
-grounding, and authorized live validation remain open. PR #1 and follow-up PR
-#2 were merged; PR #2's merge commit is
+an officially supported or hardware-validated release. The user has run Gemini
+CLI on Pi-win7: it launched, authenticated, and answered ordinary prompts, but
+GoogleSearch returned no information before the search fix. The current working
+tree includes shell selection, Antigravity model-list wiring, and an initial
+search-mode fix with host contract tests; that fix awaits target retest. There
+is no generated Win7 package committed or staged in this checkout. Authoritative
+provider-contract review, grounding behavior, and full target validation remain
+open. PR #1 and follow-up PR #2 were merged; PR #2's merge commit is
 `80939c648ff32b230d8cb7ca719ec9714efad52b`. Remaining gates are in `TODO.md`.
 
 ## Helium review triage
@@ -63,8 +64,8 @@ Use three separate execution tracks:
 2. **Shell routing:** a user-controlled selector is now implemented without
    changing the automatic default. The model cannot choose shells or bypass
    confirmation, parsing, sandbox, or target validation. Windows 7 shell
-   compatibility and startup benchmarking remain target work; do not claim
-   pwsh works there until tested.
+   compatibility and startup benchmarking remain target work; do not claim pwsh
+   works there until tested.
 3. **Antigravity (separate):** confirm the endpoint contract and choose a
    gateway, loopback adapter, or native provider outside the Windows 7 MVP. No
    provider or proxy implementation is authorized by this documentation update.
@@ -88,8 +89,8 @@ Implemented source safeguards:
   cmd, or Git Bash. Git Bash can resolve from a configured Git for Windows
   install root and falls back to PATH. This is host-tested only.
 - Wire the existing Antigravity account model catalog into the model picker and
-  `/model set`; keep local-token authentication only, without login, refresh,
-  or live-request claims.
+  `/model set`; keep local-token authentication only, without login, refresh, or
+  live-request claims.
 - Provide portable-package launchers, terminal shims, verification, provenance,
   and license files under `scripts/win7/`.
 
@@ -511,12 +512,20 @@ The reference agents show why provider behavior must be explicit:
 - Both read account-advertised `webSearchModelIds`; a hard-coded model list is
   not proof of account support.
 
-For the future native provider, native Google Search is high priority when the
-user enables it and the selected provider/model supports it. Use a search-only
-request where required, preserve grounding metadata and source URLs, and treat
-retrieved pages as untrusted evidence. When disabled, remove the search
-declaration and make no native search request. Never silently substitute an
-ungrounded answer or a different search backend while claiming native grounding.
+The native provider now detects the separate `googleSearch` utility request,
+uses the account's first advertised `webSearchModelIds` entry, and sends
+`requestType: "web_search"`. It fails explicitly when the account advertises no
+search model rather than returning an empty-looking success. The existing
+`tools.googleSearch` setting gates the tool and declaration. Host contract tests
+cover the request type/model and the missing-capability case; preserve grounding
+metadata/source URLs and treat retrieved pages as untrusted evidence.
+
+On 2026-12-30, the user reported on Pi-win7 that authentication and ordinary
+chat worked, but GoogleSearch returned “No information found.” Source tracing
+found that the provider was sending every generation request as
+`requestType: "agent"` and not using `webSearchModelIds`. The host-side fix is
+implemented in the current working tree; Windows 7 retest remains pending. No
+live request was made from this development environment.
 
 Relevant current files: `packages/core/src/tools/web-search.ts`,
 `packages/core/src/config/defaultModelConfigs.ts`, and
@@ -532,8 +541,8 @@ PowerShell/pwsh behavior is unchanged unless the user opts in.
 
 ### Current code facts
 
-- `getShellConfiguration()` supports the configured shell. `auto` still
-  prefers `pwsh.exe` and falls back to `powershell.exe` on Windows.
+- `getShellConfiguration()` supports the configured shell. `auto` still prefers
+  `pwsh.exe` and falls back to `powershell.exe` on Windows.
 - Git Bash checks `tools.shell.gitInstallRoot` (`usr/bin/bash.exe`, then
   `bin/bash.exe`) and then searches PATH. Bash runs as a login shell.
 - Windows 7 compatibility still disables PTY and uses `child_process`; the
@@ -647,10 +656,13 @@ The draft has an `AuthType.ANTIGRAVITY` provider, local token-file discovery
 streaming request handling, cancellation, and response/error conversion. The
 model catalog is now connected to the CLI picker and `/model set`. Mocked
 contract tests cover the provider and model selection; no real service request
-has been made. Remaining gates are authoritative contract review, any
-authorized live-endpoint smoke test, grounding behavior, and running the
-Windows 7 package test. The changes are in the current working tree and are not
-evidence of a production contract.
+has been made from this development environment. The user has reported
+successful local-token authentication and ordinary chat on Pi-win7. The initial
+search failure was traced to an agent request type; the working tree now uses
+`web_search` and an advertised search model, but that fix has not been retested
+on Windows 7. Remaining gates are authoritative contract review, search retest,
+and broader Windows 7 validation. These results do not establish a production
+contract.
 
 ## Immediate next actions
 
@@ -663,9 +675,11 @@ evidence of a production contract.
 3. On the target, smoke-test the configured shell and installed Git/ripgrep.
    Shell routing is implemented in the working tree; Windows 7 compatibility is
    not yet proven.
-4. Antigravity account model discovery/selection is wired in the working tree.
-   Keep the provider contract review and any authorized live request separate;
-   no live endpoint call has been made.
+4. Antigravity account model discovery and selection are wired in the working
+   tree. The user has tested login and ordinary chat on Pi-win7; retest the
+   corrected `web_search` request there. Keep provider-contract review and live
+   endpoint conclusions separate; this development environment made no live
+   request.
 5. Regenerate the review ZIP after the papers are updated and keep later branch
    commits distinct from the already-merged PR #1.
 

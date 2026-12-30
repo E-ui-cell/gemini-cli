@@ -62,8 +62,8 @@ Windows 7 compatibility or complete the separate track gates.
 - [x] **P1 · C4. Add contract tests before live testing**
 
   - Mocked HTTP/SSE tests cover URLs, headers, envelopes, wrapped and top-level
-    responses, fragmented tool calls, retries, malformed data, cancellation,
-    and model aliases.
+    responses, fragmented tool calls, retries, malformed data, cancellation, and
+    model aliases.
   - Acceptance met: all tests use fake credentials and intercepted loopback
     fetches; no real service is contacted. The retry test also verifies POST
     retry behavior, and the alias test verifies `models/` normalization.
@@ -318,11 +318,16 @@ are stable labels: execute C6/C7 before the C5 integration gate.
 
 - [ ] **P0 · C6. Implement native grounding and its toggle**
 
-  - Make native Google Search the preferred research path for a compatible
-    Antigravity provider/model when `tools.googleSearch` is enabled.
-  - Use a separate search-only request and `requestType: "web_search"` where the
-    endpoint cannot mix built-in Search with function declarations. Honor the
-    account-advertised `webSearchModelIds` instead of inventing a fixed catalog.
+  - Working-tree implementation now detects the separate `googleSearch` utility
+    request, selects the first account-advertised `webSearchModelIds` entry, and
+    sends `requestType: "web_search"`. If the account advertises no search
+    model, it returns an explicit provider error instead of turning an empty
+    result into “No information found.”
+  - Existing `tools.googleSearch` controls the utility and removes built-in
+    Google Search declarations when disabled.
+  - Host contract tests verify request type/model selection and missing
+    capability. Windows 7 retest remains required; no target result for the fix
+    yet.
   - Preserve grounding metadata, source URLs, and citations; treat retrieved
     content as untrusted evidence. When disabled, remove the declaration and
     make no native search request. Never silently claim a fallback was native.
@@ -348,6 +353,12 @@ are stable labels: execute C6/C7 before the C5 integration gate.
     implemented. The Windows 7 package portion depends on **B3** in the deferred
     target-test section; the Antigravity contract and authorization gates remain
     separate.
+  - Target smoke report on 2026-12-30: the user launched Gemini CLI on Pi-win7,
+    authenticated with the local Antigravity token, used ordinary chat, and
+    invoked GoogleSearch. The search utility displayed “No information found.”
+    Source tracing found the provider always sent `requestType: "agent"` and
+    ignored `webSearchModelIds`; the working tree now routes this request
+    correctly, but the user must retest it. Do not mark C5 complete yet.
   - Acceptance: results and any account/endpoint limitations are recorded
     without logging secrets; disabled search makes no native search request.
 
@@ -359,8 +370,8 @@ still required before claiming a shell works on Windows 7.
 
 - [x] **P0 · E1. Approve the shell and tool boundary**
 
-  - Decision: use a user-controlled settings enum; do not let the model select
-    a shell. No separate GUI launcher is included in this change.
+  - Decision: use a user-controlled settings enum; do not let the model select a
+    shell. No separate GUI launcher is included in this change.
   - Acceptance met: shell choice does not bypass command policy or confirmation.
 
 - [x] **P1 · E2. Implement a profile resolver without changing the default**
@@ -468,7 +479,12 @@ optional E6 item remains part of the separate shell-routing track.
   - First user smoke attempt on 2026-12-30: Pi-win7 Node v22.23.2 stopped during
     startup because `os.hostname()` returned `ENOSYS` in the footer. The footer
     and encrypted-file keychain now fall back to Windows `COMPUTERNAME`; this
-    host-side fix is pushed on branch `test`, but must be retested on the target.
+    host-side fix is pushed on branch `test`, but must be retested on the
+    target.
+  - Follow-up user smoke on 2026-12-30: Gemini CLI launched, authenticated via
+    Antigravity, and answered ordinary prompts on Pi-win7. The built-in
+    GoogleSearch returned “No information found”; see C5/C6 for the diagnosis
+    and code fix awaiting target retest.
 
 - [ ] **P0 · E6. Validate every available shell on Windows 7, if this track is
       approved**

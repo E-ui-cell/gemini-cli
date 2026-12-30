@@ -143,6 +143,72 @@ describe('AntigravityContentGenerator mocked contract', () => {
     ]);
   });
 
+  it('uses the account search model and web_search request type for Google Search', async () => {
+    const { calls, fetchMock } = makeFetch((call) => {
+      if (call.url.endsWith(':fetchAvailableModels')) {
+        return jsonResponse({
+          models: { 'fake-agent-model': {} },
+          webSearchModelIds: ['models/fake-search-model'],
+        });
+      }
+      if (call.url.endsWith(':generateContent')) {
+        return jsonResponse({
+          response: {
+            candidates: [
+              {
+                content: {
+                  role: 'model',
+                  parts: [{ text: 'Search result from Antigravity.' }],
+                },
+              },
+            ],
+          },
+        });
+      }
+      throw new Error(`Unexpected URL: ${call.url}`);
+    });
+    const provider = makeProvider(fetchMock, 'fake-project');
+    const request = generationRequest();
+    request.config = { tools: [{ googleSearch: {} }] };
+
+    const response = await provider.generateContent(
+      request,
+      'fake-prompt-id',
+      LlmRole.UTILITY_TOOL,
+    );
+
+    expect(response.candidates?.[0]?.content?.parts?.[0]?.text).toBe(
+      'Search result from Antigravity.',
+    );
+    expect(calls.map((call) => call.url)).toEqual([
+      `${BASE_URL}/v1internal:fetchAvailableModels`,
+      `${BASE_URL}/v1internal:generateContent`,
+    ]);
+    expect(JSON.parse(calls[1]?.body ?? '{}')).toMatchObject({
+      model: 'fake-search-model',
+      requestType: 'web_search',
+    });
+  });
+
+  it('fails clearly when an account advertises no web search model', async () => {
+    const { calls, fetchMock } = makeFetch((call) => {
+      if (call.url.endsWith(':fetchAvailableModels')) {
+        return jsonResponse({ models: { 'fake-agent-model': {} } });
+      }
+      throw new Error(`Unexpected URL: ${call.url}`);
+    });
+    const provider = makeProvider(fetchMock, 'fake-project');
+    const request = generationRequest();
+    request.config = { tools: [{ googleSearch: {} }] };
+
+    await expect(
+      provider.generateContent(request, 'fake-prompt-id', LlmRole.UTILITY_TOOL),
+    ).rejects.toThrow(/did not advertise a web search model/);
+    expect(calls.map((call) => call.url)).toEqual([
+      `${BASE_URL}/v1internal:fetchAvailableModels`,
+    ]);
+  });
+
   it('discovers the project and reads the advertised model catalog', async () => {
     const { calls, fetchMock } = makeFetch((call) => {
       if (call.url.endsWith(':loadCodeAssist')) {

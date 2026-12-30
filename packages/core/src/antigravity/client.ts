@@ -99,6 +99,14 @@ function responseHasCandidateOutput(candidate: Candidate): boolean {
   );
 }
 
+function isGoogleSearchRequest(req: GenerateContentParameters): boolean {
+  return (
+    req.config?.tools?.some(
+      (tool) => 'googleSearch' in tool || 'googleSearchRetrieval' in tool,
+    ) ?? false
+  );
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -343,11 +351,21 @@ export class AntigravityContentGenerator implements ContentGenerator {
     return this.run(async () => {
       const signal = req.config?.abortSignal;
       const project = await this.ensureProject(signal);
+      const isSearch = isGoogleSearchRequest(req);
+      const searchModel = isSearch
+        ? (await this.listModels(signal)).webSearchModelIds?.[0]
+        : undefined;
+      if (isSearch && !searchModel) {
+        throw new AntigravityProtocolError(
+          'The Antigravity account did not advertise a web search model.',
+        );
+      }
       const envelope = toAntigravityGenerateContentRequest(
         req,
         project,
         this.requestIdFactory(),
-        'agent',
+        isSearch ? 'web_search' : 'agent',
+        searchModel,
       );
       const response = await this.requestPost<unknown>(
         'generateContent',
