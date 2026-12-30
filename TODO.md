@@ -225,9 +225,11 @@ unrelated track.
     tooling permits.
   - Acceptance: required files, licenses, launchers, checksums, and provenance
     are present; generated files remain under ignored `.artifacts/`.
-  - Host preflight: `bash -n scripts/win7/build-package.sh` and
-    `node scripts/win7/check-package.mjs` passed. The full builder stopped at
-    its required `7z` prerequisite because 7-Zip is unavailable; no package or
+  - Host preflight: `bash -n scripts/win7/build-package.sh`,
+    `node scripts/win7/check-package.mjs`, the core build, and `npm run bundle`
+    passed after restoring the locked dependencies. The npm-provided Linux 7-Zip
+    binary was usable, but the full builder stopped while downloading Node with
+    curl SSL error 35 at `release-assets.githubusercontent.com`; no package or
     archive was produced. B1 remains open.
 
 - [ ] **P1 · B4. Recheck update and security behavior**
