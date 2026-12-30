@@ -20,6 +20,8 @@ if exist "%SCRIPT_DIR%\package.json" if exist "%SCRIPT_DIR%\..\node\node.exe" (
   set "SOURCE_ROOT=%SCRIPT_DIR%"
   set "PI_ROOT=%SCRIPT_DIR%\.."
 )
+if exist "%SCRIPT_DIR%\..\node\node.exe" set "PI_ROOT=%SCRIPT_DIR%\.."
+if exist "%SCRIPT_DIR%\bundle\gemini.js" set "SOURCE_ROOT=%SCRIPT_DIR%"
 
 for %%I in ("%PI_ROOT%") do set "PI_ROOT=%%~fI"
 for %%I in ("%SOURCE_ROOT%") do set "SOURCE_ROOT=%%~fI"
@@ -35,9 +37,9 @@ if not exist "%NODE_EXE%" (
   echo Expected: %PI_ROOT%\node\node.exe
   exit /b 1
 )
-if not exist "%SOURCE_ROOT%\package.json" (
+if not exist "%SOURCE_ROOT%\bundle\gemini.js" if not exist "%SOURCE_ROOT%\package.json" (
   echo [ERROR] Gemini CLI source not found.
-  echo Expected: %SOURCE_ROOT%\package.json
+  echo Expected package.json or bundle\gemini.js in: %SOURCE_ROOT%
   exit /b 1
 )
 
@@ -73,6 +75,10 @@ if not exist "%SOURCE_ROOT%\bundle\gemini.js" set "NEED_BUILD=1"
 if "%GEMINI_TEST_REBUILD%"=="1" set "NEED_BUILD=1"
 
 if "%NEED_BUILD%"=="1" (
+  if not exist "%SOURCE_ROOT%\package.json" (
+    echo [ERROR] Cannot build because package.json is missing from %SOURCE_ROOT%
+    exit /b 1
+  )
   echo [BUILD] Installing locked dependencies and building the CLI bundle...
   cd /d "%SOURCE_ROOT%"
 

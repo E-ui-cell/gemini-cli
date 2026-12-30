@@ -982,13 +982,14 @@ export function isDefaultParseCommandDetails(fn: unknown): boolean {
 export function getShellConfiguration(): ShellConfiguration {
   const configuredShell = shellOptions.type;
   const environmentShell = process.env['GEMINI_CLI_SHELL']?.trim();
-  const selectedShell =
-    configuredShell ??
-    (environmentShell === 'bash' ||
-    environmentShell === 'cmd' ||
-    environmentShell === 'powershell'
-      ? environmentShell
-      : 'auto');
+  const selectedShell: ShellSelection =
+    configuredShell && configuredShell !== 'auto'
+      ? configuredShell
+      : environmentShell === 'bash' ||
+          environmentShell === 'cmd' ||
+          environmentShell === 'powershell'
+        ? environmentShell
+        : 'auto';
   if (isWindows()) {
     if (selectedShell === 'bash') {
       const gitRoot =

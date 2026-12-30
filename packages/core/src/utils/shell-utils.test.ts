@@ -767,6 +767,22 @@ describe('getShellConfiguration', () => {
       });
     });
 
+    it('lets the smoke-test environment override the automatic shell setting', () => {
+      const bashPath = path.join('/portable/Git', 'usr', 'bin', 'bash.exe');
+      configureShell({ type: 'auto', gitInstallRoot: '/portable/Git' });
+      vi.stubEnv('GEMINI_CLI_SHELL', 'bash');
+      mockAccessSync.mockImplementation((p: string) => {
+        if (p === bashPath) return;
+        throw new Error('ENOENT');
+      });
+
+      expect(getShellConfiguration()).toEqual({
+        executable: bashPath,
+        argsPrefix: ['--login', '-c'],
+        shell: 'bash',
+      });
+    });
+
     it.skipIf(!isWindowsRuntime)(
       'should prefer pwsh.exe over powershell.exe when pwsh is available in PATH',
       () => {
