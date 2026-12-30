@@ -23,9 +23,23 @@ import { loadApiKey } from './apiKeyCredentialStorage.js';
 import { FakeContentGenerator } from './fakeContentGenerator.js';
 import { RecordingContentGenerator } from './recordingContentGenerator.js';
 import { resetVersionCache } from '../utils/version.js';
+import {
+  hasAntigravityCredential,
+  readAntigravityAccessToken,
+} from '../antigravity/credentials.js';
+import { AntigravityContentGenerator } from '../antigravity/client.js';
 import type { LlmRole } from '../telemetry/llmRole.js';
 
 vi.mock('../code_assist/codeAssist.js');
+vi.mock('../antigravity/credentials.js', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../antigravity/credentials.js')>();
+  return {
+    ...actual,
+    hasAntigravityCredential: vi.fn(),
+    readAntigravityAccessToken: vi.fn(),
+  };
+});
 vi.mock('@google/genai');
 vi.mock('./apiKeyCredentialStorage.js', () => ({
   loadApiKey: vi.fn(),
@@ -51,6 +65,8 @@ const mockConfig = {
 describe('getAuthTypeFromEnv', () => {
   beforeEach(() => {
     vi.stubEnv('GEMINI_API_KEY', '');
+    vi.mocked(hasAntigravityCredential).mockClear();
+    vi.mocked(hasAntigravityCredential).mockReturnValue(false);
   });
 
   afterEach(() => {
@@ -82,6 +98,18 @@ describe('getAuthTypeFromEnv', () => {
     expect(getAuthTypeFromEnv()).toBe(AuthType.COMPUTE_ADC);
   });
 
+  it('should detect ANTIGRAVITY when an existing token is discovered', () => {
+    vi.mocked(hasAntigravityCredential).mockReturnValue(true);
+    expect(getAuthTypeFromEnv()).toBe(AuthType.ANTIGRAVITY);
+  });
+
+  it('should prefer an explicit API key over discovered Antigravity credentials', () => {
+    vi.stubEnv('GEMINI_API_KEY', 'fake-key');
+    vi.mocked(hasAntigravityCredential).mockReturnValue(true);
+    expect(getAuthTypeFromEnv()).toBe(AuthType.USE_GEMINI);
+    expect(hasAntigravityCredential).not.toHaveBeenCalled();
+  });
+
   it('should return undefined when no matching env variables are set', () => {
     expect(getAuthTypeFromEnv()).toBeUndefined();
   });
@@ -91,6 +119,7 @@ describe('createContentGenerator', () => {
   beforeEach(() => {
     resetVersionCache();
     vi.clearAllMocks();
+    vi.mocked(hasAntigravityCredential).mockReturnValue(false);
     vi.stubEnv('ANTIGRAVITY_CLI_ALIAS', '');
     vi.stubEnv('GOOGLE_CLOUD_LOCATION', '');
   });
@@ -178,6 +207,24 @@ describe('createContentGenerator', () => {
         mockConfig,
       ),
     );
+  });
+
+  it('should create an independent Antigravity generator without OAuth', async () => {
+    const generator = await createContentGenerator(
+      {
+        authType: AuthType.ANTIGRAVITY,
+        accessToken: 'fake-access-token-123',
+        projectId: 'fake-project',
+        baseUrl: 'http://127.0.0.1:65535',
+      },
+      mockConfig,
+    );
+
+    expect(createCodeAssistContentGenerator).not.toHaveBeenCalled();
+    expect(readAntigravityAccessToken).not.toHaveBeenCalled();
+    const logging = generator as LoggingContentGenerator;
+    const mapping = logging.getWrapped() as ModelMappingContentGenerator;
+    expect(mapping.getWrapped()).toBeInstanceOf(AntigravityContentGenerator);
   });
 
   it('should create a GoogleGenAI content generator', async () => {

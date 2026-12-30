@@ -63,6 +63,33 @@ export * from './code_assist/oauth2.js';
 export * from './code_assist/server.js';
 export * from './code_assist/setup.js';
 export * from './code_assist/types.js';
+
+// Keep Antigravity credential helpers separate from the lazy provider client.
+export {
+  ANTIGRAVITY_API_VERSION,
+  ANTIGRAVITY_DEFAULT_ENDPOINT,
+  ANTIGRAVITY_DEFAULT_TOKEN_MASK,
+  ANTIGRAVITY_TOKEN_FILE,
+  getAntigravityCredentialPath,
+  getAntigravityCredentialPaths,
+  hasAntigravityCredential,
+  normalizeAntigravityAccessToken,
+  readAntigravityAccessToken,
+  resolveAntigravityBaseUrl,
+  validateAntigravityBaseUrl,
+} from './antigravity/credentials.js';
+export type { AntigravityCredentialOptions } from './antigravity/credentials.js';
+export {
+  AntigravityCredentialError,
+  AntigravityError,
+  AntigravityProtocolError,
+  redactAntigravitySensitiveText,
+} from './antigravity/types.js';
+export type {
+  AntigravityModel,
+  AntigravityModelCatalog,
+  AntigravityRequestType,
+} from './antigravity/types.js';
 export * from './code_assist/telemetry.js';
 export * from './code_assist/admin/admin_controls.js';
 export * from './code_assist/admin/mcpUtils.js';

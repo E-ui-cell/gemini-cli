@@ -51,6 +51,12 @@ export class GeminiAgent {
         description: 'Log in with your Google account',
       },
       {
+        id: AuthType.ANTIGRAVITY,
+        name: 'Antigravity credential token',
+        description:
+          'Read an existing Antigravity access token; no sign-in or token refresh is performed',
+      },
+      {
         id: AuthType.USE_GEMINI,
         name: 'Gemini API key',
         description: 'Use an API key with Gemini Developer API',

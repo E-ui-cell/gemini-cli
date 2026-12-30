@@ -159,9 +159,12 @@ export const useAuthCommand = (
             appealLinkText: suspendedError.appealLinkText,
           });
         } else if (e instanceof ProjectIdRequiredError) {
-          // OAuth succeeded but account setup requires project ID
-          // Show the error message directly without "Failed to login" prefix
+          // Account setup requires project ID; show the actionable message.
           onAuthError(getErrorMessage(e));
+        } else if (authType === AuthType.ANTIGRAVITY) {
+          onAuthError(
+            `Failed to load the Antigravity credential token. Message: ${getErrorMessage(e)}`,
+          );
         } else {
           onAuthError(`Failed to sign in. Message: ${getErrorMessage(e)}`);
         }

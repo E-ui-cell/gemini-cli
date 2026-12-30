@@ -16,7 +16,12 @@ import {
   type Mock,
 } from 'vitest';
 import { AuthDialog } from './AuthDialog.js';
-import { AuthType, type Config, debugLogger } from '@google/gemini-cli-core';
+import {
+  AuthType,
+  hasAntigravityCredential,
+  type Config,
+  debugLogger,
+} from '@google/gemini-cli-core';
 import { SettingScope, type LoadedSettings } from '../../config/settings.js';
 import { AuthState } from '../types.js';
 import { RadioButtonSelect } from '../components/shared/RadioButtonSelect.js';
@@ -33,6 +38,7 @@ vi.mock('@google/gemini-cli-core', async (importOriginal) => {
   return {
     ...actual,
     clearCachedCredentialFile: vi.fn(),
+    hasAntigravityCredential: vi.fn(),
   };
 });
 
@@ -62,6 +68,7 @@ vi.mock('../components/shared/RadioButtonSelect.js', () => ({
 }));
 
 const mockedUseKeypress = useKeypress as Mock;
+const mockedHasAntigravityCredential = hasAntigravityCredential as Mock;
 const mockedRadioButtonSelect = RadioButtonSelect as Mock;
 const mockedValidateAuthMethod = validateAuthMethodWithSettings as Mock;
 const mockedRunExitCleanup = runExitCleanup as Mock;
@@ -81,6 +88,7 @@ describe('AuthDialog', () => {
     vi.stubEnv('GEMINI_CLI_USE_COMPUTE_ADC', undefined as unknown as string);
     vi.stubEnv('GEMINI_DEFAULT_AUTH_TYPE', undefined as unknown as string);
     vi.stubEnv('GEMINI_API_KEY', undefined as unknown as string);
+    mockedHasAntigravityCredential.mockReturnValue(false);
 
     props = {
       config: {
@@ -211,6 +219,23 @@ describe('AuthDialog', () => {
       expect(items[initialIndex].value).toBe(expected);
       unmount();
     });
+  });
+
+  it('selects Antigravity when an existing credential is discovered', async () => {
+    mockedHasAntigravityCredential.mockReturnValue(true);
+    const { unmount } = await renderWithProviders(<AuthDialog {...props} />);
+    const { items, initialIndex } = mockedRadioButtonSelect.mock.calls[0][0];
+    expect(items[initialIndex].value).toBe(AuthType.ANTIGRAVITY);
+    unmount();
+  });
+
+  it('prefers an explicit API key over discovered Antigravity credentials', async () => {
+    mockedHasAntigravityCredential.mockReturnValue(true);
+    vi.stubEnv('GEMINI_API_KEY', 'fake-key');
+    const { unmount } = await renderWithProviders(<AuthDialog {...props} />);
+    const { items, initialIndex } = mockedRadioButtonSelect.mock.calls[0][0];
+    expect(items[initialIndex].value).toBe(AuthType.USE_GEMINI);
+    unmount();
   });
 
   describe('handleAuthSelect', () => {

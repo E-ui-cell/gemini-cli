@@ -8,6 +8,8 @@ import {
   AuthType,
   getErrorMessage,
   loadApiKey,
+  readAntigravityAccessToken,
+  resolveAntigravityBaseUrl,
   validateVertexLocation,
 } from '@google/gemini-cli-core';
 import { loadEnvironment, loadSettings } from './settings.js';
@@ -21,6 +23,16 @@ export async function validateAuthMethod(
     authMethod === AuthType.COMPUTE_ADC
   ) {
     return null;
+  }
+
+  if (authMethod === AuthType.ANTIGRAVITY) {
+    try {
+      await readAntigravityAccessToken();
+      resolveAntigravityBaseUrl();
+      return null;
+    } catch (error) {
+      return getErrorMessage(error);
+    }
   }
 
   if (authMethod === AuthType.USE_GEMINI) {

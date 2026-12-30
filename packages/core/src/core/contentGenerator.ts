@@ -32,6 +32,10 @@ import { getVersion, resolveModel } from '../../index.js';
 import type { LlmRole } from '../telemetry/llmRole.js';
 import { ModelMappingContentGenerator } from './modelMappingContentGenerator.js';
 import { getBackendModelMappings } from '../config/models.js';
+import {
+  hasAntigravityCredential,
+  readAntigravityAccessToken,
+} from '../antigravity/credentials.js';
 
 function getOsRelease(): string {
   try {
@@ -75,6 +79,8 @@ export enum AuthType {
   LEGACY_CLOUD_SHELL = 'cloud-shell',
   COMPUTE_ADC = 'compute-default-credentials',
   GATEWAY = 'gateway',
+  /** Read an existing Antigravity credential token; no OAuth flow is used. */
+  ANTIGRAVITY = 'antigravity',
 }
 
 /**
@@ -84,6 +90,8 @@ export enum AuthType {
  * 1. GOOGLE_GENAI_USE_GCA=true -> LOGIN_WITH_GOOGLE
  * 2. GOOGLE_GENAI_USE_VERTEXAI=true -> USE_VERTEX_AI
  * 3. GEMINI_API_KEY -> USE_GEMINI
+ * 4. Cloud Shell or metadata credentials -> COMPUTE_ADC
+ * 5. An existing Antigravity token file -> ANTIGRAVITY
  */
 export function getAuthTypeFromEnv(): AuthType | undefined {
   if (process.env['GOOGLE_GENAI_USE_GCA'] === 'true') {
@@ -104,11 +112,17 @@ export function getAuthTypeFromEnv(): AuthType | undefined {
   ) {
     return AuthType.COMPUTE_ADC;
   }
+  if (hasAntigravityCredential()) {
+    return AuthType.ANTIGRAVITY;
+  }
   return undefined;
 }
 
 export type ContentGeneratorConfig = {
   apiKey?: string;
+  /** Existing Antigravity access token, loaded locally without refresh. */
+  accessToken?: string;
+  projectId?: string;
   vertexai?: boolean;
   authType?: AuthType;
   proxy?: string;
@@ -184,6 +198,19 @@ export async function createContentGeneratorConfig(
     }
     return process.env[key];
   };
+
+  if (authType === AuthType.ANTIGRAVITY) {
+    contentGeneratorConfig.accessToken = await readAntigravityAccessToken({
+      env: config?.env,
+    });
+    contentGeneratorConfig.projectId =
+      getEnv('GOOGLE_CLOUD_PROJECT') ||
+      getEnv('GOOGLE_CLOUD_PROJECT_ID') ||
+      undefined;
+    contentGeneratorConfig.baseUrl =
+      baseUrl || getEnv('CODE_ASSIST_ENDPOINT') || undefined;
+    return contentGeneratorConfig;
+  }
 
   // If we are using Google auth or we are in Cloud Shell, there is nothing else to validate for now.
   // Return before touching the API-key keychain: on Linux without a Secret Service
@@ -318,6 +345,34 @@ export async function createContentGenerator(
     ) {
       baseHeaders['Authorization'] = `Bearer ${config.apiKey}`;
     }
+    if (config.authType === AuthType.ANTIGRAVITY) {
+      const accessToken =
+        config.accessToken ??
+        (await readAntigravityAccessToken({ env: gcConfig?.env }));
+      // Lazy loading avoids a Config/ContentGenerator/CodeAssist import cycle.
+      const { AntigravityContentGenerator } = await import(
+        '../antigravity/client.js'
+      );
+      const server = new AntigravityContentGenerator({
+        accessToken,
+        baseUrl: config.baseUrl,
+        projectId: config.projectId,
+        httpOptions: {
+          headers: {
+            ...baseHeaders,
+            'User-Agent': 'antigravity',
+            ...config.customHeaders,
+          },
+        },
+      });
+      return new LoggingContentGenerator(
+        new ModelMappingContentGenerator(server, () =>
+          getBackendModelMappings(gcConfig, true),
+        ),
+        gcConfig,
+      );
+    }
+
     if (
       config.authType === AuthType.LOGIN_WITH_GOOGLE ||
       config.authType === AuthType.COMPUTE_ADC

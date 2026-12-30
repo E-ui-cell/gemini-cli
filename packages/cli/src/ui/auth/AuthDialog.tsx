@@ -17,6 +17,7 @@ import {
 import {
   AuthType,
   clearCachedCredentialFile,
+  hasAntigravityCredential,
   type Config,
   debugLogger,
 } from '@google/gemini-cli-core';
@@ -67,6 +68,11 @@ export function AuthDialog({
           ]
         : []),
     {
+      label: 'Antigravity token',
+      value: AuthType.ANTIGRAVITY,
+      key: AuthType.ANTIGRAVITY,
+    },
+    {
       label: 'Use Gemini API Key',
       value: AuthType.USE_GEMINI,
       key: AuthType.USE_GEMINI,
@@ -95,6 +101,7 @@ export function AuthDialog({
     defaultAuthType = defaultAuthTypeEnv as AuthType;
   }
 
+  const hasAntigravity = hasAntigravityCredential();
   let initialAuthIndex = items.findIndex((item) => {
     if (settings.merged.security.auth.selectedType) {
       return item.value === settings.merged.security.auth.selectedType;
@@ -106,6 +113,10 @@ export function AuthDialog({
 
     if (process.env['GEMINI_API_KEY']) {
       return item.value === AuthType.USE_GEMINI;
+    }
+
+    if (hasAntigravity) {
+      return item.value === AuthType.ANTIGRAVITY;
     }
 
     return item.value === AuthType.LOGIN_WITH_GOOGLE;

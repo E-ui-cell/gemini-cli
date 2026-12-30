@@ -125,7 +125,15 @@ describe('GeminiAgent - RPC Dispatcher', () => {
     });
 
     expect(response.protocolVersion).toBe(acp.PROTOCOL_VERSION);
-    expect(response.authMethods).toHaveLength(4);
+    expect(response.authMethods).toHaveLength(5);
+    expect(
+      response.authMethods?.find(
+        (method) => method.id === AuthType.ANTIGRAVITY,
+      ),
+    ).toMatchObject({
+      id: AuthType.ANTIGRAVITY,
+      name: 'Antigravity credential token',
+    });
     const gatewayAuth = response.authMethods?.find(
       (m) => m.id === AuthType.GATEWAY,
     );
