@@ -65,6 +65,8 @@ export interface ContentGenerator {
 
   embedContent(request: EmbedContentParameters): Promise<EmbedContentResponse>;
 
+  listModelIds?(signal?: AbortSignal): Promise<string[]>;
+
   userTier?: UserTierId;
 
   userTierName?: string;

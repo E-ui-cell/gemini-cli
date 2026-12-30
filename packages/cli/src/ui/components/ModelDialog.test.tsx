@@ -142,6 +142,29 @@ describe('<ModelDialog />', () => {
     unmount();
   });
 
+  it('loads account-advertised models for Antigravity auth', async () => {
+    const listModelIds = vi
+      .fn()
+      .mockResolvedValue(['agy-flash-account-model', 'agy-pro-account-model']);
+    const antigravityConfig = {
+      ...mockConfig,
+      getContentGeneratorConfig: () => ({ authType: AuthType.ANTIGRAVITY }),
+      getContentGenerator: () => ({ listModelIds }),
+    } as unknown as Config;
+
+    const { lastFrame, unmount } = await renderComponent(
+      antigravityConfig,
+      AuthType.ANTIGRAVITY,
+    );
+
+    await waitFor(() => {
+      expect(listModelIds).toHaveBeenCalledOnce();
+      expect(lastFrame()).toContain('agy-flash-account-model');
+      expect(lastFrame()).toContain('agy-pro-account-model');
+    });
+    unmount();
+  });
+
   it('shows Auto in main view when dynamicModelConfiguration is enabled and user has no preview access', async () => {
     mockGetHasAccessToPreviewModel.mockReturnValue(false);
     const modelConfigService = new ModelConfigService(DEFAULT_MODEL_CONFIGS);

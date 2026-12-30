@@ -7,6 +7,7 @@
 import {
   DEFAULT_GEMINI_MODEL_AUTO,
   DEFAULT_MODEL_CONFIGS,
+  AuthType,
   GEMINI_MODEL_ALIAS_AUTO,
   GEMINI_MODEL_ALIAS_FLASH,
   GEMINI_MODEL_ALIAS_FLASH_LITE,
@@ -60,6 +61,13 @@ function getValidModelNames(context: CommandContext): Set<string> {
   return validModels;
 }
 
+function isAntigravityAuth(context: CommandContext): boolean {
+  return (
+    context.services.agentContext?.config.getContentGeneratorConfig?.()
+      .authType === AuthType.ANTIGRAVITY
+  );
+}
+
 const setModelCommand: SlashCommand = {
   name: 'set',
   description:
@@ -81,7 +89,7 @@ const setModelCommand: SlashCommand = {
 
     const modelName = nonFlagParts[0];
     const validModels = getValidModelNames(context);
-    if (!validModels.has(modelName)) {
+    if (!validModels.has(modelName) && !isAntigravityAuth(context)) {
       context.ui.addItem({
         type: MessageType.ERROR,
         text: `Invalid model "${modelName}". Run /model to view and select from available models.`,

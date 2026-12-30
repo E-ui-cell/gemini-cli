@@ -1629,6 +1629,32 @@ const SETTINGS_SCHEMA = {
         description: 'Settings for shell execution.',
         showInDialog: false,
         properties: {
+          type: {
+            type: 'enum',
+            label: 'Default Shell',
+            category: 'Tools',
+            requiresRestart: true,
+            default: 'auto',
+            description:
+              'Shell used to execute commands. Auto preserves the platform default. On Windows, Bash uses Git for Windows.',
+            showInDialog: true,
+            options: [
+              { label: 'Automatic', value: 'auto' },
+              { label: 'PowerShell', value: 'powershell' },
+              { label: 'Command Prompt', value: 'cmd' },
+              { label: 'Git Bash', value: 'bash' },
+            ],
+          },
+          gitInstallRoot: {
+            type: 'string',
+            label: 'Git for Windows Install Directory',
+            category: 'Tools',
+            requiresRestart: true,
+            default: '',
+            description:
+              'Optional Git for Windows installation root. Used to find Bash when Default Shell is Git Bash; PATH is searched if Bash is not found here.',
+            showInDialog: true,
+          },
           enableInteractiveShell: {
             type: 'boolean',
             label: 'Enable Interactive Shell',

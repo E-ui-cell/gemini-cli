@@ -107,6 +107,15 @@ export class RecordingContentGenerator implements ContentGenerator {
     return response;
   }
 
+  listModelIds(signal?: AbortSignal): Promise<string[]> {
+    if (!this.realGenerator.listModelIds) {
+      return Promise.reject(
+        new Error('The active model provider does not expose a model catalog.'),
+      );
+    }
+    return this.realGenerator.listModelIds(signal);
+  }
+
   async embedContent(
     request: EmbedContentParameters,
   ): Promise<EmbedContentResponse> {

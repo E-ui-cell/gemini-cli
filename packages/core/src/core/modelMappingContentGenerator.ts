@@ -86,6 +86,15 @@ export class ModelMappingContentGenerator implements ContentGenerator {
     return this.wrapped.countTokens(this.mapModel(request));
   }
 
+  listModelIds(signal?: AbortSignal): Promise<string[]> {
+    if (!this.wrapped.listModelIds) {
+      return Promise.reject(
+        new Error('The active model provider does not expose a model catalog.'),
+      );
+    }
+    return this.wrapped.listModelIds(signal);
+  }
+
   embedContent(request: EmbedContentParameters): Promise<EmbedContentResponse> {
     return this.wrapped.embedContent(this.mapModel(request));
   }

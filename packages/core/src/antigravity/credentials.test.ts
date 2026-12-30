@@ -69,6 +69,29 @@ describe('Antigravity credentials', () => {
     expect(await fs.readFile(file, 'utf8')).toContain(FAKE_TOKEN);
   });
 
+  it('reads the token object saved by Gemma without requiring its OAuth flow', async () => {
+    await writeToken(
+      {
+        auth_method: 'consumer',
+        token: {
+          access_token: FAKE_TOKEN,
+          refresh_token: 'fake-refresh-token',
+          token_type: 'Bearer',
+          expiry: '2099-01-01T00:00:00Z',
+        },
+      },
+      path.join(tempDir, ANTIGRAVITY_TOKEN_FILE),
+    );
+
+    await expect(
+      readAntigravityAccessToken({
+        homeDir: tempDir,
+        env: {},
+        now: new Date('2026-01-01T00:00:00Z'),
+      }),
+    ).resolves.toBe(FAKE_TOKEN);
+  });
+
   it('accepts an explicit token without reading the file', async () => {
     const file = await writeToken({ token: { access_token: 'file-token' } });
     await expect(

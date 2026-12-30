@@ -51,6 +51,7 @@ import {
   type HookEventName,
   type OutputFormat,
   detectIdeFromEnv,
+  configureShell,
 } from '@google/gemini-cli-core';
 import {
   type Settings,
@@ -672,6 +673,10 @@ export async function loadCliConfig(
     skipExtensions = false,
     loadedSettings,
   } = options;
+  configureShell({
+    type: settings.tools?.shell?.type,
+    gitInstallRoot: settings.tools?.shell?.gitInstallRoot,
+  });
   const debugMode = isDebugMode(argv);
 
   const worktreeSettings =

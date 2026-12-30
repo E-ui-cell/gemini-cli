@@ -615,6 +615,15 @@ export class LoggingContentGenerator implements ContentGenerator {
     return this.wrapped.countTokens(req);
   }
 
+  listModelIds(signal?: AbortSignal): Promise<string[]> {
+    if (!this.wrapped.listModelIds) {
+      return Promise.reject(
+        new Error('The active model provider does not expose a model catalog.'),
+      );
+    }
+    return this.wrapped.listModelIds(signal);
+  }
+
   async embedContent(
     req: EmbedContentParameters,
   ): Promise<EmbedContentResponse> {

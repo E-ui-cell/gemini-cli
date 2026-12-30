@@ -15,6 +15,7 @@ import {
 } from 'vitest';
 import {
   escapeShellArg,
+  configureShell,
   getCommandRoots,
   getShellConfiguration,
   initializeShellParsers,
@@ -676,6 +677,7 @@ describe('escapeShellArg', () => {
 
 describe('getShellConfiguration', () => {
   afterEach(() => {
+    configureShell({});
     vi.unstubAllEnvs();
   });
 
@@ -713,6 +715,40 @@ describe('getShellConfiguration', () => {
         '-Command',
       ]);
       expect(config.shell).toBe('powershell');
+    });
+
+    it('uses Git Bash from the configured Git for Windows root', () => {
+      const bashPath = path.join('/portable/Git', 'usr', 'bin', 'bash.exe');
+      configureShell({
+        type: 'bash',
+        gitInstallRoot: '/portable/Git',
+      });
+      mockAccessSync.mockImplementation((p: string) => {
+        if (p === bashPath) return;
+        throw new Error('ENOENT');
+      });
+
+      expect(getShellConfiguration()).toEqual({
+        executable: bashPath,
+        argsPrefix: ['--login', '-c'],
+        shell: 'bash',
+      });
+    });
+
+    it('falls back to Git Bash found on PATH', () => {
+      const bashPath = path.join('/portable/Git/usr/bin', 'bash.exe');
+      configureShell({ type: 'bash' });
+      vi.stubEnv('PATH', '/portable/Git/usr/bin');
+      mockAccessSync.mockImplementation((p: string) => {
+        if (p === bashPath) return;
+        throw new Error('ENOENT');
+      });
+
+      expect(getShellConfiguration()).toEqual({
+        executable: bashPath,
+        argsPrefix: ['--login', '-c'],
+        shell: 'bash',
+      });
     });
 
     it.skipIf(!isWindowsRuntime)(

@@ -23,20 +23,25 @@ the detailed P0/P1/P2 checklist and acceptance criteria.
   licenses under `scripts/win7/`.
 - An Antigravity provider/endpoint plan, including a third-party protocol
   review.
-- Evaluate optional cmd, PowerShell, pwsh, and Git Bash routing without
-  weakening command policy or changing the safe default.
+- A user-configurable shell selector for auto, PowerShell, cmd, and Git Bash.
+  The model cannot select the shell, and `auto` keeps the existing default.
+- Antigravity account model discovery connected to the CLI picker and
+  `/model set`, using the existing local token-file path without adding login
+  or refresh behavior.
 - Ship Windows 7 portable settings with both sandbox modes disabled and provide
   an explicit Google Search grounding toggle.
 - Design native Antigravity grounding as a high-priority provider feature, with
   a safe enable/disable control and contract tests.
 
 **Status:** the Windows 7 work is a source patch plus package scaffolding, not
-an officially supported or hardware-validated release. A draft native
-Antigravity provider and mocked contract tests are present, but the
-authoritative contract, integration-path decision, native grounding, and
-authorized live validation remain open. PR #1 and follow-up PR #2 were merged; PR #2's
-merge commit is `80939c648ff32b230d8cb7ca719ec9714efad52b`. The remaining
-validation gates are recorded below and in `TODO.md`.
+an officially supported or hardware-validated release. The current uncommitted
+working tree also contains shell selection and Antigravity model-list wiring.
+Host tests and typechecks pass, but there is no generated Win7 package in this
+checkout and no Windows 7 or live Antigravity request has been tested. The
+native provider's authoritative contract, integration-path decision, native
+grounding, and authorized live validation remain open. PR #1 and follow-up PR
+#2 were merged; PR #2's merge commit is
+`80939c648ff32b230d8cb7ca719ec9714efad52b`. Remaining gates are in `TODO.md`.
 
 ## Helium review triage
 
@@ -55,10 +60,11 @@ Use three separate execution tracks:
    and trust checks, settings/environment precedence, credential threat model,
    console/PowerShell behavior, PE imports and hashes, package contents, and
    finally real Windows 7 behavior. Wine results are supplementary only.
-2. **Shell routing (optional):** benchmark the existing shells before changing
-   the default. Do not add an LLM-selectable shell enum or bypass confirmation,
-   parsing, sandbox, or target validation. Do not include pwsh in the Windows 7
-   scope until target support is proven.
+2. **Shell routing:** a user-controlled selector is now implemented without
+   changing the automatic default. The model cannot choose shells or bypass
+   confirmation, parsing, sandbox, or target validation. Windows 7 shell
+   compatibility and startup benchmarking remain target work; do not claim
+   pwsh works there until tested.
 3. **Antigravity (separate):** confirm the endpoint contract and choose a
    gateway, loopback adapter, or native provider outside the Windows 7 MVP. No
    provider or proxy implementation is authorized by this documentation update.
@@ -78,8 +84,12 @@ Implemented source safeguards:
   ignore update events and delayed update messages in that mode.
 - Preserve normal supervisor relaunch behavior without allowing recursive
   relaunch.
-- Review settings/environment precedence and existing shell defaults with
-  focused tests; no optional shell routing was added.
+- Add explicit shell selection without changing the default: auto, PowerShell,
+  cmd, or Git Bash. Git Bash can resolve from a configured Git for Windows
+  install root and falls back to PATH. This is host-tested only.
+- Wire the existing Antigravity account model catalog into the model picker and
+  `/model set`; keep local-token authentication only, without login, refresh,
+  or live-request claims.
 - Provide portable-package launchers, terminal shims, verification, provenance,
   and license files under `scripts/win7/`.
 
@@ -515,26 +525,29 @@ remain required before any authorized live request.
 
 ## Windows 7 shell routing: optional separate track
 
-The draft proposes a single shell enum, a new dispatcher, and model-directed
-shell selection. It is not part of the initial Windows 7 MVP and should **not**
-be applied verbatim. Benchmark the existing shells before changing the default.
+Shell routing is a separate, user-requested track. A single user-controlled
+setting selects auto, PowerShell, cmd, or Git Bash; model-directed shell
+selection is not implemented. The default remains `auto`, so the existing
+PowerShell/pwsh behavior is unchanged unless the user opts in.
 
 ### Current code facts
 
-- `getShellConfiguration()` already prefers `pwsh.exe` on Windows and falls back
-  to `powershell.exe`; it does not default to bash on Windows.
-- Windows 7 compatibility currently disables PTY and uses `child_process`; it
-  does not select cmd.
+- `getShellConfiguration()` supports the configured shell. `auto` still
+  prefers `pwsh.exe` and falls back to `powershell.exe` on Windows.
+- Git Bash checks `tools.shell.gitInstallRoot` (`usr/bin/bash.exe`, then
+  `bin/bash.exe`) and then searches PATH. Bash runs as a login shell.
+- Windows 7 compatibility still disables PTY and uses `child_process`; the
+  selected shell has not been exercised on Windows 7.
 - `run_shell_command` already has command parsing, sandbox, confirmation,
-  background, and process-lifecycle logic. A dispatcher must preserve all of it.
+  background, and process-lifecycle logic. The selector uses that existing
+  execution path; it does not add a separate dispatcher.
 - Prompt composition is primarily in `packages/core/src/prompts/snippets*.ts`
   and `promptProvider.ts`, not only in `packages/core/src/core/prompts.ts`.
 
 ### Recommended design
 
-1. Keep the existing tool and default initially. Add server-controlled shell
-   profiles/configuration for `cmd`, `powershell`, `pwsh`, and `bash` only if
-   needed; do not expose an LLM-selectable enum initially.
+1. Keep the existing tool and automatic default. Shell selection is now
+   settings-controlled and not LLM-selectable.
 2. Prefer direct executable-plus-argument-array spawning for simple commands and
    application launches. This avoids shell quoting and can be faster than adding
    a shell.
@@ -562,9 +575,12 @@ be applied verbatim. Benchmark the existing shells before changing the default.
 
 ### Shell implementation acceptance criteria
 
-Add resolver/profile tests, schema/parser/policy tests, Unicode and nested-quote
-tests, exit/abort tests, and real Windows 7 tests for every available shell.
-Benchmark startup latency on the target before changing the default shell.
+Host validation currently covers the shell resolver, configured Git Bash root
+and PATH fallback, settings dialog, and typechecks. Still required: explicit
+resolver/quoting coverage for each profile, missing-binary behavior,
+Unicode/nested-quote and exit/abort coverage, and real Windows 7 tests for each
+shell selected for use. Benchmark startup latency on the target before changing
+the automatic default.
 
 ## Antigravity endpoint: current architecture
 
@@ -591,8 +607,10 @@ contract for Gemini CLI. See:
 
 ## Antigravity implementation decision
 
-Obtain the source repository/commit or protocol specification before writing
-provider code. It must identify:
+The working tree already contains a native-provider draft based on the
+commit-pinned Gemma and agy-open-astra source review below. That source review
+is evidence for the draft, not an authoritative Google contract or proof of
+account access. Before treating the provider as production-ready, verify:
 
 - base endpoint and API path/version;
 - authentication method and required scopes;
@@ -622,24 +640,17 @@ Reuse the existing `GATEWAY` and `GoogleGenAI` path. Do not add another
 3. Document endpoint configuration and any Antigravity-specific model mapping.
 4. Run the request through both host tests and the Windows 7 portable package.
 
-### If the endpoint requires a native Antigravity protocol
+### Native-provider draft status
 
-1. Add a deliberate authentication selection, provisionally
-   `AuthType.ANTIGRAVITY`, in `packages/core/src/core/contentGenerator.ts`
-   without changing existing precedence.
-2. Add a separate provider module under `packages/core/src/antigravity/`
-   implementing `ContentGenerator`.
-3. Implement unary and streaming generation, conversion, cancellation, and
-   supported auxiliary operations. Keep URL construction, headers, retries, and
-   SSE parsing explicit and testable.
-4. Add validated endpoint/model configuration and map Antigravity model IDs
-   without changing existing providers.
-5. Update CLI authentication/model UI and documentation as needed.
-6. Test environment selection, headers, URL validation, unary/SSE responses,
-   malformed responses, errors, cancellation, model mapping, and credential
-   redaction.
-7. Run mocked contract tests, an authorized real-endpoint smoke test, and the
-   Windows 7 package test.
+The draft has an `AuthType.ANTIGRAVITY` provider, local token-file discovery
+(without login or automatic refresh), project/model discovery, unary and
+streaming request handling, cancellation, and response/error conversion. The
+model catalog is now connected to the CLI picker and `/model set`. Mocked
+contract tests cover the provider and model selection; no real service request
+has been made. Remaining gates are authoritative contract review, any
+authorized live-endpoint smoke test, grounding behavior, and running the
+Windows 7 package test. The changes are in the current working tree and are not
+evidence of a production contract.
 
 ## Immediate next actions
 
@@ -647,12 +658,14 @@ Reuse the existing `GATEWAY` and `GoogleGenAI` path. Do not add another
    runtime pins or security behavior.
 2. Finish the Windows 7 MVP verification track: ripgrep discovery/trust, console
    and PowerShell behavior, PE imports/hashes, package contents, and real
-   Windows 7 interactive validation.
-3. Keep shell routing optional and benchmark the existing shells before changing
-   the default.
-4. For Antigravity, identify the supplied endpoint and choose **gateway,
-   loopback adapter, or native provider** separately from the Windows 7 work.
-   Wait for the protocol details before changing authentication or request code.
+   Windows 7 validation. There is no generated bundle/package in this checkout;
+   the existing package builder still downloads pinned Node, Git, and ripgrep.
+3. On the target, smoke-test the configured shell and installed Git/ripgrep.
+   Shell routing is implemented in the working tree; Windows 7 compatibility is
+   not yet proven.
+4. Antigravity account model discovery/selection is wired in the working tree.
+   Keep the provider contract review and any authorized live request separate;
+   no live endpoint call has been made.
 5. Regenerate the review ZIP after the papers are updated and keep later branch
    commits distinct from the already-merged PR #1.
 

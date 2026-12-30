@@ -26,10 +26,12 @@ upstream-issue, OS/KB, and platform claims require primary-source or target
 environment verification before implementation.
 
 The 2026-12-29 review completed F6, F7, D1, D2, and D3. The Antigravity mocked
-contract-test item C4 is also complete. See the completed section below;
-**Remaining jobs** contains the other 27 open items. Real Windows 7 validation,
-package/PowerShell/provenance gates, and the separate Antigravity and
-shell-routing tracks remain open.
+contract-test item C4 is also complete. On 2026-12-30, the shell decision and
+resolver items E1/E2 were completed in the working tree; Antigravity model-list
+selection and configurable shell settings were also added. **Remaining jobs**
+contains 25 open items. Real Windows 7 validation, package/PowerShell/provenance
+gates, remaining shell-profile work, and the separate Antigravity track remain
+open.
 
 ## Completed / verified
 
@@ -110,6 +112,14 @@ Windows 7 compatibility or complete the separate track gates.
 - Initial Windows 7 documentation and the agent handoff in `porting.md`.
 - Source-level review of third-party Antigravity implementations in `gemma` and
   `agy-open-astra`.
+- 2026-12-30 working-tree changes (uncommitted): the Antigravity model catalog
+  now reaches the CLI model picker and `/model set`; local Gemma token-file
+  support is tested, with no login, refresh, or live request added. The shell
+  setting now offers `auto`, PowerShell, cmd, and Git Bash; Git Bash can resolve
+  from a configured Git for Windows root and then PATH. `auto` remains the
+  default. Host validation passed: 141 core shell tests, 65 CLI settings tests,
+  31 CLI model tests, 23 Antigravity core tests, both package typechecks, and
+  Prettier. These checks do not prove Windows 7 or live endpoint behavior.
 - Portable Windows 7 settings disable full-process and per-tool sandboxing by
   default; normal Windows settings are unchanged.
 - `tools.googleSearch` toggles the existing `google_web_search` tool and removes
@@ -343,32 +353,35 @@ are stable labels: execute C6/C7 before the C5 integration gate.
 
 ### E. Windows 7 shell routing — optional separate track
 
-Do not start this track unless the existing shell/default fails target
-benchmarks. It is not a gate for the initial Windows 7 MVP.
+This remains a separate track from the Windows 7 MVP. The user explicitly
+requested selectable shells; the default remains unchanged. Target testing is
+still required before claiming a shell works on Windows 7.
 
-- [ ] **P0 · E1. Approve the shell and tool boundary**
+- [x] **P0 · E1. Approve the shell and tool boundary**
 
-  - Decide between server-controlled shell profiles and an LLM-selectable enum,
-    and whether a separate structured GUI launcher is needed.
-  - Acceptance: the security decision is recorded; the model cannot select
-    arbitrary shells to bypass command policy or confirmation.
+  - Decision: use a user-controlled settings enum; do not let the model select
+    a shell. No separate GUI launcher is included in this change.
+  - Acceptance met: shell choice does not bypass command policy or confirmation.
 
-- [ ] **P1 · E2. Implement a profile resolver without changing the default**
+- [x] **P1 · E2. Implement a profile resolver without changing the default**
 
-  - Preserve the existing PowerShell/pwsh default and all sandbox, environment,
-    output, and lifecycle behavior.
-  - Prefer direct executable-plus-argument spawning for simple commands where
-    possible.
-  - Acceptance: existing callers and tests remain compatible.
+  - Added `tools.shell.type` and `tools.shell.gitInstallRoot`. `auto` preserves
+    the existing behavior; Git Bash checks the configured Git for Windows root,
+    then PATH. Existing shell execution and policy paths remain in use.
+  - Host acceptance met: core shell tests and CLI settings tests pass; both
+    package typechecks pass. No Windows 7 target result is implied.
 
 - [ ] **P1 · E3. Add optional shell profiles only behind explicit
       configuration**
 
-  - Resolve cmd, PowerShell 5.1, pwsh, and bundled/system Git Bash with explicit
-    missing-binary fallbacks.
+  - Host implementation now exposes cmd, PowerShell, and Git Bash behind the
+    explicit setting. Git Bash has configured-root and PATH lookup. Complete
+    explicit resolver/quoting coverage for each profile and clarify/test the
+    missing-binary behavior before closing this item.
   - Do not use `-ExecutionPolicy Bypass`, global `chcp`, or unsafe verbatim
     argument handling.
-  - Acceptance: resolver and quoting tests pass for every supported profile.
+  - Acceptance: resolver and quoting tests pass for every supported profile;
+    Windows 7 execution remains under E6.
 
 - [ ] **P1 · E4. Implement safe detached GUI launch handling**
 

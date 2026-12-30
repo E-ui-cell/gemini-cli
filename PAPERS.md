@@ -24,8 +24,8 @@ Antigravity requests were made during the source review.
 - [`TODO.md`](TODO.md) records the F1–F8 dispositions and acceptance criteria.
   Windows 7 MVP, optional shell routing, and Antigravity are separate tracks;
   one track’s gate does not automatically block another.
-- No provider, proxy, or live Antigravity integration is approved by this
-  documentation update.
+- This reference update does not approve a provider, proxy, or live Antigravity
+  integration.
 
 ## Runtime provenance sources reviewed on 2026-12-29
 
@@ -100,6 +100,9 @@ documentation:
 
 ## Safety and status
 
+- The working tree contains a native Antigravity provider draft and account
+  model selection wiring. This reference index does not establish an
+  authoritative protocol contract or approve a live request.
 - Do not copy embedded OAuth client values or plain JSON token storage from the
   third-party references.
 - Do not put API keys, OAuth tokens, or other credentials in chat,

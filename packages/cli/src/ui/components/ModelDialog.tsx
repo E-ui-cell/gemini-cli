@@ -49,6 +49,15 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
     config?.getProModelNoAccessSync() ? 'manual' : 'main',
   );
   const [persistMode, setPersistMode] = useState(false);
+  const selectedAuthType = settings.merged.security.auth.selectedType;
+  const activeAuthType =
+    config?.getContentGeneratorConfig?.().authType ?? selectedAuthType;
+  const [antigravityModelIds, setAntigravityModelIds] = useState<string[]>([]);
+  const [isLoadingAntigravityModels, setIsLoadingAntigravityModels] =
+    useState(false);
+  const [antigravityModelError, setAntigravityModelError] = useState<
+    string | undefined
+  >();
 
   useEffect(() => {
     async function checkAccess() {
@@ -62,6 +71,55 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
     void checkAccess();
   }, [config]);
 
+  useEffect(() => {
+    if (!config || activeAuthType !== AuthType.ANTIGRAVITY) {
+      setAntigravityModelIds([]);
+      setAntigravityModelError(undefined);
+      setIsLoadingAntigravityModels(false);
+      return;
+    }
+
+    const generator = config.getContentGenerator();
+    const abortController = new AbortController();
+    let active = true;
+    setAntigravityModelIds([]);
+    setAntigravityModelError(undefined);
+    setIsLoadingAntigravityModels(true);
+
+    if (!generator.listModelIds) {
+      setAntigravityModelError(
+        'The active provider cannot load an Antigravity model catalog.',
+      );
+      setIsLoadingAntigravityModels(false);
+      return;
+    }
+
+    void generator
+      .listModelIds(abortController.signal)
+      .then((modelIds) => {
+        if (active) {
+          setAntigravityModelIds(modelIds);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setAntigravityModelError(
+            error instanceof Error ? error.message : String(error),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoadingAntigravityModels(false);
+        }
+      });
+
+    return () => {
+      active = false;
+      abortController.abort();
+    };
+  }, [activeAuthType, config]);
+
   // Determine the Preferred Model (read once when the dialog opens).
   const preferredModel = config?.getModel() || GEMINI_MODEL_ALIAS_AUTO;
 
@@ -69,7 +127,6 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
   const useGemini31 = config?.getGemini31LaunchedSync?.() ?? false;
   const useLatestFlash = config?.hasLatestFlashGAAccess?.() ?? false;
   const useLatestFlashLite = config?.hasLatestFlashLiteGAAccess?.() ?? false;
-  const selectedAuthType = settings.merged.security.auth.selectedType;
   const useCustomToolModel =
     useGemini31 && selectedAuthType === AuthType.USE_GEMINI;
 
@@ -103,6 +160,17 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
     return '';
   }, [preferredModel, config]);
 
+  const antigravityModelOptions = useMemo(
+    () =>
+      antigravityModelIds.map((modelId) => ({
+        value: modelId,
+        title: modelId,
+        description: 'Advertised by the Antigravity account',
+        key: modelId,
+      })),
+    [antigravityModelIds],
+  );
+
   useKeypress(
     (key) => {
       if (key.name === 'escape') {
@@ -122,6 +190,10 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
     { isActive: true },
   );
   const mainOptions = useMemo(() => {
+    if (activeAuthType === AuthType.ANTIGRAVITY) {
+      return antigravityModelOptions;
+    }
+
     // --- DYNAMIC PATH ---
     if (
       config?.getExperimentalDynamicModelConfiguration?.() === true &&
@@ -183,6 +255,8 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
     return list;
   }, [
     config,
+    activeAuthType,
+    antigravityModelOptions,
     shouldShowPreviewModels,
     manualModelSelected,
     useGemini31,
@@ -193,6 +267,10 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
   ]);
 
   const manualOptions = useMemo(() => {
+    if (activeAuthType === AuthType.ANTIGRAVITY) {
+      return antigravityModelOptions;
+    }
+
     // --- DYNAMIC PATH ---
     if (
       config?.getExperimentalDynamicModelConfiguration?.() === true &&
@@ -301,6 +379,8 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
     useCustomToolModel,
     hasAccessToProModel,
     config,
+    activeAuthType,
+    antigravityModelOptions,
   ]);
 
   const options = useMemo(() => {
@@ -357,12 +437,21 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
       <Text bold>Select Model</Text>
 
       <Box marginTop={1}>
-        <DescriptiveRadioButtonSelect
-          items={options}
-          onSelect={handleSelect}
-          initialIndex={initialIndex}
-          showNumbers={true}
-        />
+        {options.length > 0 ? (
+          <DescriptiveRadioButtonSelect
+            items={options}
+            onSelect={handleSelect}
+            initialIndex={initialIndex}
+            showNumbers={true}
+          />
+        ) : activeAuthType === AuthType.ANTIGRAVITY ? (
+          <Text color={theme.text.secondary}>
+            {isLoadingAntigravityModels
+              ? 'Loading Antigravity account models...'
+              : (antigravityModelError ??
+                'The Antigravity account did not advertise any models.')}
+          </Text>
+        ) : null}
       </Box>
       <Box marginTop={1} flexDirection="column">
         <Box>

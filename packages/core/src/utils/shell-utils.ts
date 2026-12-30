@@ -101,6 +101,19 @@ export interface ShellConfiguration {
   shell: ShellType;
 }
 
+export type ShellSelection = 'auto' | ShellType;
+
+export interface ShellOptions {
+  type?: ShellSelection;
+  gitInstallRoot?: string;
+}
+
+let shellOptions: ShellOptions = {};
+
+export function configureShell(options: ShellOptions): void {
+  shellOptions = options;
+}
+
 function isExecutable(filePath: string): boolean {
   try {
     fs.accessSync(filePath, fs.constants.X_OK);
@@ -967,7 +980,59 @@ export function isDefaultParseCommandDetails(fn: unknown): boolean {
  * @returns The ShellConfiguration for the current environment.
  */
 export function getShellConfiguration(): ShellConfiguration {
+  const selectedShell = shellOptions.type ?? 'auto';
   if (isWindows()) {
+    if (selectedShell === 'bash') {
+      const gitRoot = shellOptions.gitInstallRoot?.trim();
+      if (gitRoot) {
+        for (const relativePath of [
+          path.join('usr', 'bin', 'bash.exe'),
+          path.join('bin', 'bash.exe'),
+        ]) {
+          const executable = path.resolve(gitRoot, relativePath);
+          if (isExecutable(executable)) {
+            return {
+              executable,
+              argsPrefix: ['--login', '-c'],
+              shell: 'bash',
+            };
+          }
+        }
+      }
+
+      const bashPath = resolveExecutable('bash');
+      return {
+        executable: bashPath ?? 'bash.exe',
+        argsPrefix: ['--login', '-c'],
+        shell: 'bash',
+      };
+    }
+
+    if (selectedShell === 'cmd') {
+      return {
+        executable: process.env['ComSpec'] || 'cmd.exe',
+        argsPrefix: ['/d', '/s', '/c'],
+        shell: 'cmd',
+      };
+    }
+
+    if (selectedShell === 'powershell') {
+      const comSpec = process.env['ComSpec'];
+      if (comSpec && /(?:^|[\\/])(?:pwsh|powershell)\.exe$/i.test(comSpec)) {
+        return {
+          executable: comSpec,
+          argsPrefix: ['-NoProfile', '-NonInteractive', '-Command'],
+          shell: 'powershell',
+        };
+      }
+      const pwshPath = resolveExecutable('pwsh.exe');
+      return {
+        executable: pwshPath ?? 'powershell.exe',
+        argsPrefix: ['-NoProfile', '-NonInteractive', '-Command'],
+        shell: 'powershell',
+      };
+    }
+
     // -NonInteractive prevents PSReadLine from intercepting console input
     // events inside the ConPTY session, which otherwise causes interactive
     // TUI tools (e.g. pnpm create vite, vim) to receive malformed key events
