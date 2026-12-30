@@ -55,7 +55,22 @@ require node
 require npm
 require curl
 require sha256sum
-require 7z
+
+# Prefer a system 7-Zip, but allow the repository's npm-provided binary when
+# the build machine does not have 7z installed.
+if command -v 7z >/dev/null 2>&1; then
+  SEVEN_ZIP=(7z)
+elif [[ -f "$ROOT/node_modules/7zip-bin/index.js" ]]; then
+  SEVEN_ZIP_PATH="$(cd "$ROOT" && node -e 'process.stdout.write(require("7zip-bin").path7za)')"
+  if [[ ! -f "$SEVEN_ZIP_PATH" ]]; then
+    echo "The npm 7zip-bin package did not provide a binary for this platform" >&2
+    exit 1
+  fi
+  SEVEN_ZIP=("$SEVEN_ZIP_PATH")
+else
+  echo "Missing required build tool: 7z (install 7-Zip or run npm ci to install 7zip-bin)" >&2
+  exit 1
+fi
 
 fetch() {
   local url="$1" dest="$2" want="$3" got
@@ -105,7 +120,7 @@ fi
 unpack="$(mktemp -d)"
 trap 'rm -rf "$unpack"' EXIT
 
-7z x -y -o"$unpack/node" "$CACHE_DIR/$NODE_ARCHIVE" >/dev/null
+"${SEVEN_ZIP[@]}" x -y -o"$unpack/node" "$CACHE_DIR/$NODE_ARCHIVE" >/dev/null
 node_exe="$(find "$unpack/node" -type f -name node.exe | head -1)"
 if [[ -z "$node_exe" ]]; then
   echo "The Node archive did not contain node.exe" >&2
@@ -113,7 +128,7 @@ if [[ -z "$node_exe" ]]; then
 fi
 cp -R "$(dirname "$node_exe")/." "$PKG_DIR/node/"
 
-7z x -y -o"$PKG_DIR/git" "$CACHE_DIR/$GIT_ARCHIVE" >/dev/null
+"${SEVEN_ZIP[@]}" x -y -o"$PKG_DIR/git" "$CACHE_DIR/$GIT_ARCHIVE" >/dev/null
 for file in usr/bin/bash.exe usr/bin/mintty.exe usr/bin/stty.exe cmd/git.exe; do
   if [[ ! -f "$PKG_DIR/git/$file" ]]; then
     echo "PortableGit extraction is missing $file" >&2
@@ -121,7 +136,7 @@ for file in usr/bin/bash.exe usr/bin/mintty.exe usr/bin/stty.exe cmd/git.exe; do
   fi
 done
 
-7z x -y -o"$unpack/rg" "$CACHE_DIR/$RG_ARCHIVE" >/dev/null
+"${SEVEN_ZIP[@]}" x -y -o"$unpack/rg" "$CACHE_DIR/$RG_ARCHIVE" >/dev/null
 rg_exe="$(find "$unpack/rg" -type f -name rg.exe | head -1)"
 if [[ -z "$rg_exe" ]]; then
   echo "The ripgrep archive did not contain rg.exe" >&2
@@ -210,7 +225,7 @@ EOF
 
 if [[ "$MAKE_ZIP" == 1 ]]; then
   rm -f "$ZIP_PATH"
-  (cd "$OUT_DIR" && 7z a -tzip "$ZIP_PATH" "$(basename "$PKG_DIR")" >/dev/null)
+  (cd "$OUT_DIR" && "${SEVEN_ZIP[@]}" a -tzip "$ZIP_PATH" "$(basename "$PKG_DIR")" >/dev/null)
 fi
 
 echo "Windows 7 package created at $PKG_DIR"

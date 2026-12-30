@@ -6,7 +6,8 @@ supported Google release.
 
 ## Build
 
-Requirements on the build machine: Node.js, npm, curl, `sha256sum`, and 7-Zip.
+Requirements on the build machine: Node.js, npm, curl, `sha256sum`, and either
+7-Zip (`7z`) or the npm `7zip-bin` package installed by `npm ci`.
 
 ```bash
 ./scripts/win7/build-package.sh

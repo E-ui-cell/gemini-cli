@@ -106,11 +106,13 @@ Not yet complete or proven:
   fallback on a real Windows target (B3). The host-only fallback test uses
   non-ASCII strings in a temporary path; it does not validate Windows accounts
   or profile ACLs.
-- Run the package builder end to end and produce a verified archive. Host
-  preflight passed shell syntax, package-source checks, the core build, and
-  bundle generation. The npm-provided Linux 7-Zip binary was usable, but the
-  builder stopped at the Node download with curl SSL error 35 at
-  `release-assets.githubusercontent.com`; no package or archive was produced.
+- Run the package builder end to end and produce a verified archive. The builder
+  now prefers system `7z` and falls back to the pinned npm `7zip-bin`; focused
+  package tests passed **1 file, 16 tests**, the full script suite passed **20
+  files, 246 tests**, and syntax/source checks, the core build, and bundle
+  generation passed. The full builder still stops at the Node download with curl
+  SSL error 35 at `release-assets.githubusercontent.com`; no package or archive
+  was produced.
 - Validate `verify.ps1` with the intended PowerShell version; PowerShell 2.0
   compatibility and OS/TLS prerequisites remain unverified here.
 - Test interactive restart, keyboard, mouse, resize, authentication, shell, Git,

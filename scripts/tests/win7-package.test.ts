@@ -167,6 +167,52 @@ describe('Windows 7 portable settings', () => {
   });
 });
 
+describe('Windows 7 builder archive tool', () => {
+  it.skipIf(process.platform === 'win32')(
+    'uses the npm 7zip-bin fallback when system 7z is unavailable',
+    () => {
+      const builder = readFileSync(
+        path.resolve(scriptDir, '../win7/build-package.sh'),
+        'utf8',
+      );
+      const start = builder.indexOf('if command -v 7z');
+      const end = builder.indexOf('\n\nfetch() {', start);
+      if (start < 0 || end < 0) {
+        throw new Error('Could not locate the builder archive-tool selection');
+      }
+      const selection = builder.slice(start, end);
+      const temp = mkdtempSync(path.join(tmpdir(), 'win7-7zip-'));
+      const binDir = path.join(temp, 'bin');
+      const npmPackage = path.join(temp, 'node_modules', '7zip-bin');
+      const fakeBinary = path.join(temp, 'fake 7za');
+      mkdirSync(binDir, { recursive: true });
+      mkdirSync(npmPackage, { recursive: true });
+      writeFileSync(
+        path.join(npmPackage, 'index.js'),
+        'module.exports = {};\n',
+      );
+      writeFileSync(fakeBinary, '#!/bin/sh\nexit 0\n');
+      chmodSync(fakeBinary, 0o755);
+      const fakeNode = path.join(binDir, 'node');
+      writeFileSync(fakeNode, '#!/bin/sh\nprintf \'%s\' "$FAKE_7ZA"\n');
+      chmodSync(fakeNode, 0o755);
+
+      try {
+        const command = `set -euo pipefail\nROOT="$1"\n${selection}\nprintf '%s' "\${SEVEN_ZIP[0]}"`;
+        const result = spawnSync('/bin/bash', ['-c', command, 'bash', temp], {
+          encoding: 'utf8',
+          env: { ...process.env, PATH: binDir, FAKE_7ZA: fakeBinary },
+        });
+
+        expect(result.status, result.stderr).toBe(0);
+        expect(result.stdout).toBe(fakeBinary);
+      } finally {
+        rmSync(temp, { recursive: true, force: true });
+      }
+    },
+  );
+});
+
 describe('Windows 7 package checker', () => {
   it('accepts the package source files', () => {
     const checker = path.resolve(scriptDir, '../win7/check-package.mjs');

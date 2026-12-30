@@ -83,7 +83,8 @@ check.
 
 Build
 -----
-From a development checkout with Node, npm, curl, sha256sum, and 7z installed:
+From a development checkout with Node, npm, curl, sha256sum, and either 7z or
+the npm 7zip-bin package installed:
 
     ./scripts/win7/build-package.sh
 
