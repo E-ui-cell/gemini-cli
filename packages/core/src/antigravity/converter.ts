@@ -146,6 +146,12 @@ export function toAntigravityGenerateContentRequest(
   // Antigravity request envelope used by the reference client.
   delete nested['session_id'];
   delete nested['safetySettings'];
+  if (requestType === 'web_search') {
+    nested['toolConfig'] = {
+      ...(isRecord(nested['toolConfig']) ? nested['toolConfig'] : {}),
+      includeServerSideToolInvocations: true,
+    };
+  }
   nested['contents'] = toAntigravityContents(req.contents);
   if (req.config?.systemInstruction) {
     nested['systemInstruction'] = {

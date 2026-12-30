@@ -326,16 +326,19 @@ are stable labels: execute C6/C7 before the C5 integration gate.
 
 - [ ] **P0 · C6. Implement native grounding and its toggle**
 
-  - Working-tree implementation now detects the separate `googleSearch` utility
-    request, selects the first account-advertised `webSearchModelIds` entry, and
-    sends `requestType: "web_search"`. If the account advertises no search
-    model, it returns an explicit provider error instead of turning an empty
-    result into “No information found.”
+  - Working-tree implementation detects the separate `googleSearch` utility
+    request, sends `requestType: "web_search"` with server-side tool invocation
+    reporting enabled, and tries account-advertised `webSearchModelIds` until a
+    response includes grounding metadata. Missing models or grounding now fail
+    explicitly instead of becoming “No information found.”
+  - The search utility preserves grounding sources and search queries even if
+    the provider returns no summary text.
   - Existing `tools.googleSearch` controls the utility and removes built-in
     Google Search declarations when disabled.
-  - Host contract tests verify request type/model selection and missing
-    capability. Windows 7 retest remains required; no target result for the fix
-    yet.
+  - Focused host contract tests cover server-side invocation reporting,
+    advertised-model fallback, missing grounding, and metadata-only output.
+    Broader contract cases and Windows 7 retest remain required; no target
+    result for this fix yet.
   - Preserve grounding metadata, source URLs, and citations; treat retrieved
     content as untrusted evidence. When disabled, remove the declaration and
     make no native search request. Never silently claim a fallback was native.

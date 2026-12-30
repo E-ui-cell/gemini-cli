@@ -154,6 +154,40 @@ describe('WebSearchTool', () => {
       expect(result.returnDisplay).toBe('No information found.');
     });
 
+    it('should surface grounding sources when the provider returns no summary text', async () => {
+      (mockGeminiClient.generateContent as Mock).mockResolvedValue({
+        candidates: [
+          {
+            content: { role: 'model', parts: [] },
+            groundingMetadata: {
+              webSearchQueries: ['current release'],
+              groundingChunks: [
+                {
+                  web: {
+                    uri: 'https://example.test/release',
+                    title: 'Release notes',
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      });
+
+      const result = await tool
+        .build({ query: 'current release' })
+        .execute({ abortSignal });
+
+      expect(result.returnDisplay).toBe(
+        'Search results for "current release" returned.',
+      );
+      expect(result.llmContent).toContain(
+        'Google Search returned grounding metadata but no generated summary.',
+      );
+      expect(result.llmContent).toContain('https://example.test/release');
+      expect(result.sources).toHaveLength(1);
+    });
+
     it('should return a WEB_SEARCH_FAILED error on failure', async () => {
       const params: WebSearchToolParams = { query: 'error query' };
       const testError = new Error('API Failure');

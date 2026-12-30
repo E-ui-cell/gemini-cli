@@ -99,6 +99,20 @@ function responseHasCandidateOutput(candidate: Candidate): boolean {
   );
 }
 
+function responseHasGrounding(response: GenerateContentResponse): boolean {
+  return (
+    response.candidates?.some((candidate) => {
+      const metadata = candidate.groundingMetadata;
+      return !!(
+        metadata?.webSearchQueries?.length ||
+        metadata?.groundingChunks?.length ||
+        metadata?.groundingSupports?.length ||
+        metadata?.searchEntryPoint
+      );
+    }) ?? false
+  );
+}
+
 function isGoogleSearchRequest(req: GenerateContentParameters): boolean {
   return (
     req.config?.tools?.some(
@@ -352,20 +366,58 @@ export class AntigravityContentGenerator implements ContentGenerator {
       const signal = req.config?.abortSignal;
       const project = await this.ensureProject(signal);
       const isSearch = isGoogleSearchRequest(req);
-      const searchModel = isSearch
-        ? (await this.listModels(signal)).webSearchModelIds?.[0]
-        : undefined;
-      if (isSearch && !searchModel) {
+      if (isSearch) {
+        const searchModels =
+          (await this.listModels(signal)).webSearchModelIds ?? [];
+        if (searchModels.length === 0) {
+          throw new AntigravityProtocolError(
+            'The Antigravity account did not advertise a web search model.',
+          );
+        }
+
+        let lastError: unknown;
+        for (const searchModel of searchModels) {
+          try {
+            const envelope = toAntigravityGenerateContentRequest(
+              req,
+              project,
+              this.requestIdFactory(),
+              'web_search',
+              searchModel,
+            );
+            const response = this.convertResponse(
+              await this.requestPost<unknown>(
+                'generateContent',
+                envelope,
+                signal,
+              ),
+            );
+            if (responseHasGrounding(response)) {
+              return response;
+            }
+            lastError = new AntigravityProtocolError(
+              `Antigravity web search model "${searchModel}" returned no grounding metadata.`,
+            );
+          } catch (error) {
+            if (signal?.aborted) {
+              throw error;
+            }
+            lastError = error;
+          }
+        }
+
+        if (lastError) {
+          throw lastError;
+        }
         throw new AntigravityProtocolError(
-          'The Antigravity account did not advertise a web search model.',
+          'Antigravity did not return usable Google Search grounding data.',
         );
       }
       const envelope = toAntigravityGenerateContentRequest(
         req,
         project,
         this.requestIdFactory(),
-        isSearch ? 'web_search' : 'agent',
-        searchModel,
+        'agent',
       );
       const response = await this.requestPost<unknown>(
         'generateContent',

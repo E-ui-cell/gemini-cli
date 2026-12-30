@@ -526,13 +526,18 @@ On 2026-12-30, the user reported on Pi-win7 that authentication and ordinary
 chat worked, but GoogleSearch returned “No information found.” Source tracing
 found that the provider was sending every generation request as
 `requestType: "agent"` and not using `webSearchModelIds`. The host-side fix is
-implemented in the current working tree; Windows 7 retest remains pending. No
-live request was made from this development environment.
+implemented in the current working tree: search requests use
+`requestType: "web_search"` and enable server-side invocation reporting; the
+provider tries advertised search models until grounding metadata is returned,
+and fails explicitly if none is usable. The search utility also retains source
+URLs and query metadata when the provider supplies no summary text. Focused
+mocked provider/tool tests pass, but Windows 7 retest remains pending. No live
+request was made from this development environment.
 
 Relevant current files: `packages/core/src/tools/web-search.ts`,
 `packages/core/src/config/defaultModelConfigs.ts`, and
-`packages/core/src/core/client.ts`. Provider contract and mocked grounding tests
-remain required before any authorized live request.
+`packages/core/src/core/client.ts`. Additional provider contract coverage
+remains required before any authorized live request.
 
 ## Windows 7 shell routing: optional separate track
 

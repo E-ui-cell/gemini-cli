@@ -160,6 +160,11 @@ describe('AntigravityContentGenerator mocked contract', () => {
                   role: 'model',
                   parts: [{ text: 'Search result from Antigravity.' }],
                 },
+                groundingMetadata: {
+                  groundingChunks: [
+                    { web: { uri: 'https://example.test', title: 'Example' } },
+                  ],
+                },
               },
             ],
           },
@@ -187,7 +192,104 @@ describe('AntigravityContentGenerator mocked contract', () => {
     expect(JSON.parse(calls[1]?.body ?? '{}')).toMatchObject({
       model: 'fake-search-model',
       requestType: 'web_search',
+      request: {
+        tools: [{ googleSearch: {} }],
+        toolConfig: { includeServerSideToolInvocations: true },
+      },
     });
+  });
+
+  it('tries the next advertised search model when one returns no grounding', async () => {
+    const { calls, fetchMock } = makeFetch((call) => {
+      if (call.url.endsWith(':fetchAvailableModels')) {
+        return jsonResponse({
+          models: {},
+          webSearchModelIds: ['first-search-model', 'backup-search-model'],
+        });
+      }
+      if (call.url.endsWith(':generateContent')) {
+        const request = JSON.parse(call.body);
+        const model = request.model;
+        return jsonResponse({
+          response: {
+            candidates: [
+              {
+                content: {
+                  role: 'model',
+                  parts: [{ text: `Response from ${model}` }],
+                },
+                ...(model === 'backup-search-model'
+                  ? {
+                      groundingMetadata: {
+                        groundingChunks: [
+                          {
+                            web: {
+                              uri: 'https://example.test/grounded',
+                              title: 'Grounded',
+                            },
+                          },
+                        ],
+                      },
+                    }
+                  : {}),
+              },
+            ],
+          },
+        });
+      }
+      throw new Error(`Unexpected URL: ${call.url}`);
+    });
+    const provider = makeProvider(fetchMock, 'fake-project');
+    const request = generationRequest();
+    request.config = { tools: [{ googleSearch: {} }] };
+
+    const response = await provider.generateContent(
+      request,
+      'fake-prompt-id',
+      LlmRole.UTILITY_TOOL,
+    );
+
+    expect(
+      response.candidates?.[0]?.groundingMetadata?.groundingChunks,
+    ).toHaveLength(1);
+    expect(
+      calls
+        .filter((call) => call.url.endsWith(':generateContent'))
+        .map((call) => JSON.parse(call.body).model),
+    ).toEqual(['first-search-model', 'backup-search-model']);
+  });
+
+  it('fails instead of returning an empty-looking success without grounding metadata', async () => {
+    const { fetchMock } = makeFetch((call) => {
+      if (call.url.endsWith(':fetchAvailableModels')) {
+        return jsonResponse({
+          models: {},
+          webSearchModelIds: ['fake-search-model'],
+        });
+      }
+      if (call.url.endsWith(':generateContent')) {
+        return jsonResponse({
+          response: {
+            candidates: [
+              {
+                content: {
+                  role: 'model',
+                  parts: [{ text: 'unverified response' }],
+                },
+              },
+            ],
+          },
+        });
+      }
+      throw new Error(`Unexpected URL: ${call.url}`);
+    });
+    const provider = makeProvider(fetchMock, 'fake-project');
+    const request = generationRequest();
+    request.config = { tools: [{ googleSearch: {} }] };
+
+    await expect(
+      provider.generateContent(request, 'fake-prompt-id', LlmRole.UTILITY_TOOL),
+    ).rejects.toThrow(/returned no grounding metadata/);
   });
 
   it('fails clearly when an account advertises no web search model', async () => {

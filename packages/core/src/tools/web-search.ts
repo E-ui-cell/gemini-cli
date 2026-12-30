@@ -138,7 +138,7 @@ class WebSearchToolInvocation extends BaseToolInvocation<
         requestController.signal,
       );
 
-      const responseText = getResponseText(response);
+      const responseText = getResponseText(response)?.trim();
       const groundingMetadata = response.candidates?.[0]?.groundingMetadata;
       const sources = groundingMetadata?.groundingChunks as
         | GroundingChunkItem[]
@@ -148,15 +148,26 @@ class WebSearchToolInvocation extends BaseToolInvocation<
         | GroundingSupportItem[]
         | undefined;
 
-      if (!responseText || !responseText.trim()) {
+      const hasGroundingData = !!(
+        sources?.length ||
+        groundingMetadata?.webSearchQueries?.length ||
+        groundingMetadata?.searchEntryPoint
+      );
+      if (!responseText && !hasGroundingData) {
         return {
           llmContent: `No search results or information found for query: "${this.params.query}"`,
           returnDisplay: 'No information found.',
         };
       }
 
-      let modifiedResponseText = responseText;
+      let modifiedResponseText =
+        responseText ??
+        'Google Search returned grounding metadata but no generated summary.';
       const sourceListFormatted: string[] = [];
+
+      if (!responseText && groundingMetadata?.webSearchQueries?.length) {
+        modifiedResponseText += `\n\nSearch queries:\n${groundingMetadata.webSearchQueries.join('\n')}`;
+      }
 
       if (sources && sources.length > 0) {
         sources.forEach((source: GroundingChunkItem, index: number) => {
@@ -165,7 +176,7 @@ class WebSearchToolInvocation extends BaseToolInvocation<
           sourceListFormatted.push(`[${index + 1}] ${title} (${uri})`);
         });
 
-        if (groundingSupports && groundingSupports.length > 0) {
+        if (responseText && groundingSupports && groundingSupports.length > 0) {
           const insertions: Array<{ index: number; marker: string }> = [];
           groundingSupports.forEach((support: GroundingSupportItem) => {
             if (support.segment && support.groundingChunkIndices) {
